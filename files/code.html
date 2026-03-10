@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Aura Apparel | Jersey Headquarters</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#ec5b13",
+                        "background-light": "#f8f6f6",
+                        "background-dark": "#221610",
+                    },
+                    fontFamily: {
+                        "display": ["Public Sans", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Public Sans', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased font-display">
+<div class="relative flex min-h-screen flex-col overflow-x-hidden">
+<!-- Header Section -->
+<header class="sticky top-0 z-50 w-full border-b border-slate-200 dark:border-slate-800 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md px-6 lg:px-20 py-4">
+<div class="max-w-[1440px] mx-auto flex items-center justify-between gap-8">
+<div class="flex items-center gap-10">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-4xl font-bold">shield_with_heart</span>
+<h1 class="text-2xl font-black tracking-tighter uppercase italic">Aura</h1>
+</div>
+<nav class="hidden md:flex items-center gap-8">
+<a class="text-sm font-semibold hover:text-primary transition-colors" href="#">Shop</a>
+<a class="text-sm font-semibold hover:text-primary transition-colors" href="#">Categories</a>
+<a class="text-sm font-semibold hover:text-primary transition-colors" href="#">New Drops</a>
+</nav>
+</div>
+<div class="flex flex-1 justify-end items-center gap-4 lg:gap-6">
+<div class="relative w-full max-w-xs group">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors">search</span>
+<input class="w-full bg-slate-200/50 dark:bg-slate-800/50 border-none rounded-xl pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-primary/50 transition-all" placeholder="Search jerseys..." type="text"/>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-xl transition-colors relative">
+<span class="material-symbols-outlined">shopping_bag</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full"></span>
+</button>
+<button class="p-2 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-xl transition-colors">
+<span class="material-symbols-outlined">person</span>
+</button>
+</div>
+</div>
+</div>
+</header>
+<div class="flex flex-1 max-w-[1440px] mx-auto w-full px-6 lg:px-20 py-8 gap-8">
+<!-- Sidebar Navigation -->
+<aside class="hidden lg:flex flex-col w-64 shrink-0 gap-8">
+<div>
+<h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-4 px-2">Browse Sports</h3>
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-4 py-3 rounded-xl bg-primary text-white shadow-lg shadow-primary/20" href="#">
+<span class="material-symbols-outlined">sports_soccer</span>
+<span class="font-bold">Football</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" href="#">
+<span class="material-symbols-outlined">sports_rugby</span>
+<span class="font-medium">Rugby</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors" href="#">
+<span class="material-symbols-outlined">sports_basketball</span>
+<span class="font-medium">Basketball</span>
+</a>
+</div>
+</div>
+<div class="p-4 rounded-2xl bg-slate-200/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+<p class="text-xs font-bold text-primary uppercase mb-2">Member Benefit</p>
+<p class="text-sm font-semibold mb-3 leading-snug">Get 15% off your first custom print</p>
+<button class="w-full py-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold rounded-lg">Claim Now</button>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 min-w-0">
+<!-- Hero Section -->
+<section class="relative h-[400px] rounded-3xl overflow-hidden mb-12 group">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105" data-alt="Cinematic shot of a stadium lights at night with jersey textures" style="background-image: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.7)), url('https://lh3.googleusercontent.com/aida-public/AB6AXuCwt3GupTlVa83HwUGCXhZRfreFoiAgYoNSWUZmo0gUO7AikMBC5Cdr9fCCzKtH0KOz3PRRKBz1z_Tqnz6gAQe0xqHM37FLGLOmHdS6ctcsuEDa7W2DSgdbCPpdU-3lnPAkMmtkHfggGpfl9LnmOCdH7aN6CPDQPO71nNEQr1t6angg3jmR1WpfDkoxBnHfFpL0kwNt55I8bWOMS69lDuiu0IJNzsvq8B5VhU22iS3cXE_y8F3s_pxfG-6Bou3Yd-KzmV2ucBcYAWBb');"></div>
+<div class="relative h-full flex flex-col items-center justify-center text-center p-8">
+<span class="text-primary font-black uppercase tracking-[0.3em] mb-4 text-sm">Official Merchandise</span>
+<h1 class="text-white text-5xl md:text-7xl font-black leading-tight tracking-tighter mb-6 uppercase italic drop-shadow-2xl">
+                            Jersey <br/>Headquarters
+                        </h1>
+<p class="text-white/90 text-lg md:text-xl font-medium mb-8 max-w-xl">THE PRIDE OF THE GAME. WEAR YOUR COLORS WITH AURA.</p>
+<div class="flex gap-4">
+<button class="px-8 py-4 bg-primary text-white font-bold rounded-xl hover:scale-105 transition-transform shadow-xl shadow-primary/30">Shop Collection</button>
+<button class="px-8 py-4 bg-white/20 backdrop-blur-md text-white font-bold rounded-xl border border-white/30 hover:bg-white/30 transition-all">Latest Arrivals</button>
+</div>
+</div>
+</section>
+<!-- Product Grid - Football EPL -->
+<section class="mb-16">
+<div class="flex items-center justify-between mb-8">
+<div>
+<h2 class="text-2xl font-black uppercase tracking-tight">Football - Premier League</h2>
+<p class="text-slate-500 text-sm font-medium">2024/25 Official Match Kits</p>
+</div>
+<a class="text-primary font-bold text-sm flex items-center gap-1 hover:gap-2 transition-all" href="#">View All <span class="material-symbols-outlined text-sm">arrow_forward</span></a>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+<!-- Card 1 -->
+<div class="group cursor-pointer">
+<div class="relative aspect-[4/5] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-900 mb-4">
+<img alt="Man City Home" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Manchester City 24/25 Home Jersey Sky Blue" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAhpmdpnLu3WaLMQwXQMFCz2PdGyAF4JeHpGf8Sj_qw22rqwyp2gCUSFTyBX1SQYtrBhRnBjqvVD9G4fa4M7DuPwQC5zUA2IpiKrRBZM0ecsJmi-y8N_enFtS2pwqyMEt3oXPeVFSHriRUuQgeo1NNTOkTZ42_RFMmAFfsq0Q9e1djy_WFE75JtA6WE9-Yb_Zo3sLqMuBuNiFShGvc1FrMhi4YInImqp9zQm1LYRhCEQtNkuQbgZvgeeooDb0iIVhd8XTTStm-oGKmt"/>
+<span class="absolute top-4 left-4 bg-white/90 dark:bg-slate-900/90 text-[10px] font-black uppercase px-2 py-1 rounded-md tracking-widest border border-slate-200 dark:border-slate-800">Authentic</span>
+<button class="absolute bottom-4 right-4 w-12 h-12 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-full flex items-center justify-center opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-xl">
+<span class="material-symbols-outlined">add_shopping_cart</span>
+</button>
+</div>
+<h3 class="font-bold text-lg mb-1 group-hover:text-primary transition-colors">Manchester City</h3>
+<p class="text-slate-500 text-sm mb-2">24/25 Home Kit - PUMA</p>
+<p class="font-black text-primary">$110.00</p>
+</div>
+<!-- Card 2 -->
+<div class="group cursor-pointer">
+<div class="relative aspect-[4/5] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-900 mb-4">
+<img alt="Arsenal Home" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Arsenal FC 24/25 Home Kit Red and White" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAVcD7-ByYpWAUagm6V-jz8w0aaZM5qAwa3fRIe6AvAmZVkv1pPPiHg_QHFycRhsoIXH4VaaF82lzjX0td4G-TmNXQWIWQTi55f8NyyrsmBtj3YP3QSvV1YqFBwVjhQ5eAPETJkedoKne03XU4tQ4pYpQKnJrKmX-gmnP6yH77UoZWEwVn8YXeiOa3GtNpwe41XRQdMTjzs9W6vvWdCL2s4LKrTvnL5HpE9_9gaotc2tYyQdRKWc1XgQmSjHp_zzWIZ11J9p9AfOqHb"/>
+<button class="absolute bottom-4 right-4 w-12 h-12 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-full flex items-center justify-center opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-xl">
+<span class="material-symbols-outlined">add_shopping_cart</span>
+</button>
+</div>
+<h3 class="font-bold text-lg mb-1 group-hover:text-primary transition-colors">Arsenal FC</h3>
+<p class="text-slate-500 text-sm mb-2">24/25 Home Kit - Adidas</p>
+<p class="font-black text-primary">$105.00</p>
+</div>
+<!-- Card 3 -->
+<div class="group cursor-pointer">
+<div class="relative aspect-[4/5] rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-900 mb-4">
+<img alt="Liverpool Home" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Liverpool FC Home Kit Red" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAdmr2XRLbJ-s3211btkuK03bQI5GAYvc5Ogf163KlDRqKb8ME-Lt5s29wCXB5s88nWUrmhWq5nZWUC8vjzpZXvoadcsJcM7ob4jlwH4mz_pMnPlwfVGjsfFpDobkclOBxHRklNaWIqqYbnl2cUan_S8Mdgf72LHsfEF4BYgWPDxGm40LXNG-yB8TDBRliWv3-StWK2fnqrWJj3JKrQ4F9-zH5gAsRh4J54pNCfgblTnYrZ_jH9PbU3xIYRaC8q8yEos34xevnXUBN1"/>
+<button class="absolute bottom-4 right-4 w-12 h-12 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-full flex items-center justify-center opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-xl">
+<span class="material-symbols-outlined">add_shopping_cart</span>
+</button>
+</div>
+<h3 class="font-bold text-lg mb-1 group-hover:text-primary transition-colors">Liverpool FC</h3>
+<p class="text-slate-500 text-sm mb-2">24/25 Home Kit - Nike</p>
+<p class="font-black text-primary">$100.00</p>
+</div>
+</div>
+</section>
+<!-- Section: Local & International (Scrollable Rows) -->
+<section class="mb-16 space-y-12">
+<!-- Local Kenyan Teams -->
+<div>
+<div class="flex items-center gap-4 mb-6">
+<h2 class="text-xl font-bold uppercase italic border-l-4 border-primary pl-4">Kenyan Local Giants</h2>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+<div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-primary transition-all cursor-pointer">
+<div class="aspect-square rounded-xl bg-slate-100 dark:bg-slate-800 mb-4 overflow-hidden">
+<img alt="Gor Mahia" class="w-full h-full object-cover" data-alt="Green Gor Mahia FC Jersey" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC41HurAptzTESnWiGVLonUhqLsAoEp8bvaBTKFmi2SCvyZl0T3pkwP1ulq7uShC_fTn7nzYVckQ7tBy1rcP9jnP_LcodQ_2acDaVx_-KMHvec9ev2kheevy6E4DNVfDfEUbHYp9VLgdsyKzvBjzLYTx4knqUst8Fsw7AEKoCnihPqjW57nnkHXFnVViSbsmwLWf14_3c2jRxIgxNwxM-YoBPPyP7ywddsNRbejcdkWgkfLpivlfMJrSK3ia-3uxNogxhnD5j1oaKoC"/>
+</div>
+<h4 class="font-bold text-sm">Gor Mahia FC</h4>
+<p class="text-primary font-black text-xs">KES 4,500</p>
+</div>
+<div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-primary transition-all cursor-pointer">
+<div class="aspect-square rounded-xl bg-slate-100 dark:bg-slate-800 mb-4 overflow-hidden">
+<img alt="AFC Leopards" class="w-full h-full object-cover" data-alt="Blue AFC Leopards Jersey" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCZzcVpt3gngJHmBGryMvlRry36WnHBgu6LB9WrpIqWpmrtOb0UNHRIP73Ds2Fr9wuuIluqrtyDkI6BAAspaJARDtZbLqGO6n7u5ANLrWhEJ66lXy0ET7kTcma8iYmtJi8fr4j_DXIUO3R6nzz_2Xxj1zFTQquSLIiKQxtMbL53eiE2a5Z9rkNCSisRX_9HIdJJ1UkIvADTj_jUZqmh8W7sYLGAMLU-WLkxSNB_igyzjWtPyl9gVFnpdWwcIZay1SAMBsUzKgPlkUP8"/>
+</div>
+<h4 class="font-bold text-sm">AFC Leopards</h4>
+<p class="text-primary font-black text-xs">KES 4,500</p>
+</div>
+<div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-primary transition-all cursor-pointer">
+<div class="aspect-square rounded-xl bg-slate-100 dark:bg-slate-800 mb-4 overflow-hidden">
+<img alt="Harambee Stars" class="w-full h-full object-cover" data-alt="Kenyan National Team Jersey" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAnA6xAXcJAOny-KuTFIyOrT92Ly9tTOHRPXTU7MpCPJ1N0nRH4KSW5N8p3X-XUPH_0LjmoViPcP7hpax53bF5sAljZvJatiBeYLgeSbcanuQf15aVbFF_X9zjhGw3sofEuD3XgWCaHPtiSeO_ARoQge0ogiNGmjPGr6Rhmyxq8apfIE5BS5-g9YUHFHQ_UfYxoLOI56Gx52G8yGGnd3CCuuN5bRL24X5Oq7Oz9z6LxBHNpt9Dk1BathQB7a9uE0xN0SWCPl7eWZAqz"/>
+</div>
+<h4 class="font-bold text-sm">Kenya National</h4>
+<p class="text-primary font-black text-xs">KES 5,000</p>
+</div>
+<div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-primary transition-all cursor-pointer">
+<div class="aspect-square rounded-xl bg-slate-100 dark:bg-slate-800 mb-4 overflow-hidden">
+<img alt="Kenya 7s" class="w-full h-full object-cover" data-alt="Rugby Kenya 7s Jersey Red" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCERTk7qDq4hAREOBCaU8KhAtKwKsYWPdNrRW2uPXTvIdQbJELy2UIqZhE2nKYpXztAxQ0d9_qx4Er2xI5-RdGjkrytIJU-0GaKC9Od_yvDY1a8k4WzpD86t7rurrutMh6Pl96AoOs59ZJ3nAHopx8_LLh127i9OvMiujSuf3fAG2FkyscwAtOqQ_AA9mHnl6pE61Ul8Z5wxd4KkbvB0XdMyhEeI7l-GkUqGzOIP-vV8dMlkFs9yjOv3ZBVevZ7XyJP37hxBkNfhkga"/>
+</div>
+<h4 class="font-bold text-sm">Kenya 7s Rugby</h4>
+<p class="text-primary font-black text-xs">KES 6,200</p>
+</div>
+</div>
+</div>
+<!-- African National Teams -->
+<div>
+<div class="flex items-center justify-between mb-6">
+<h2 class="text-xl font-bold uppercase italic border-l-4 border-primary pl-4">African Giants</h2>
+<div class="flex gap-2">
+<button class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-200"><span class="material-symbols-outlined text-sm">chevron_left</span></button>
+<button class="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-200"><span class="material-symbols-outlined text-sm">chevron_right</span></button>
+</div>
+</div>
+<div class="flex overflow-x-auto gap-6 pb-4 no-scrollbar">
+<div class="min-w-[200px] group cursor-pointer">
+<div class="aspect-square rounded-2xl bg-slate-100 dark:bg-slate-900 mb-3 overflow-hidden">
+<img alt="Nigeria" class="w-full h-full object-cover transition-transform group-hover:scale-105" data-alt="Nigeria Super Eagles Home Jersey Green" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDA3cHvtTAO1zQWbEdvDx1HfPPNfyCJeOZW6lw_AqsewRDoTfQchxMytp-1l5qgq5HoyWRm-pKCDOBglGuvWS0Y9a4FGZMcl7nEii2bkBTi9Tn-1hL3EgqAMmIOfSgc-_Uq9D2GxLoO0F_1TzjUVWHDyb9UgLe5CXVNecDH1sTq-djexLZcFM6PcKlntjPfxiC6CIf0o5ELooD1SFfgsKZ8PfOQT8jpiyVX9J-E0sx65cVSfxO4y5PT-keH4AJkhvM8Fkzk_6O7TcL6"/>
+</div>
+<p class="font-bold text-center">Nigeria</p>
+</div>
+<div class="min-w-[200px] group cursor-pointer">
+<div class="aspect-square rounded-2xl bg-slate-100 dark:bg-slate-900 mb-3 overflow-hidden">
+<img alt="Morocco" class="w-full h-full object-cover transition-transform group-hover:scale-105" data-alt="Morocco National Team Jersey Red" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCe7XuuF_Ko2DG5E6C-HPp3lTmLWtBMp3xcoYYuSRPygxhX2PDoRztDK49Qxv2FdWETNNMw2LIS79o3VaALmpSZRUTRpSpSjUn-Uq6_y67PfkHMVhEmkmavl6mSbx4l1ubzkX-EQBJT3FM5FBdcUaty1z-Gpkg_Vg5fKKu4tGQ_GLBe7Q9aGPDs3Yo2YxTzlHejbNev6nXRNqNUoJu0l_s6MpWR9P46GXacRZ-mKtDCIp7ngngzFQtlUlkwaf51WdNMXB23IcO-Zetc"/>
+</div>
+<p class="font-bold text-center">Morocco</p>
+</div>
+<div class="min-w-[200px] group cursor-pointer">
+<div class="aspect-square rounded-2xl bg-slate-100 dark:bg-slate-900 mb-3 overflow-hidden">
+<img alt="Egypt" class="w-full h-full object-cover transition-transform group-hover:scale-105" data-alt="Egypt National Team Jersey Red" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCRjgTofSs_OgGfmAuX80uaog8FnggEHdWOuGtoLvVaMFKNpeYwqi_NU2whG6vi51fuQv_6sWXFsvqxZQuKKc0H0THPlv1kdLNUUbmOdv6nF2xi72Wowq10ac3ckm4NPcpg6RN3J0PAXRPPHsiQbhepF2mGa9t8jzpUaoqpGEl-WO9obwO-1LaVnUlNmNUCigLXKAgd69oAe0ZJNPlhF98qrjn-jLNnf8STifkC-fPUiYmMBbQCrk1XFNXaP-WYIjngA1n_8SIS1TLz"/>
+</div>
+<p class="font-bold text-center">Egypt</p>
+</div>
+<div class="min-w-[200px] group cursor-pointer">
+<div class="aspect-square rounded-2xl bg-slate-100 dark:bg-slate-900 mb-3 overflow-hidden">
+<img alt="Ivory Coast" class="w-full h-full object-cover transition-transform group-hover:scale-105" data-alt="Ivory Coast Jersey Orange" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCkyleb_QLSX39h4WXOk828_8Ot7P7ArCwtg2DFuMbVLIY8PvOZwWpV07QUmTEKWWWXbVF69sNQTbeUHPAS-kuI9_-x79xTt4Bf92zCS-NoejcbXoffkebMJWxxGza50RYgwjIcIYGVfSpNwzM4TV4jPFZeZ4t7TEVmED6rLA_X7ugZKZYprjrTaJ-g1vI2n6vYP6NzPvQW7I71iz98EUINLXHj2tRXdIAIUTpYXBGDL6R1pqWJ-zsp2ZxmkU6sLF4Tf7jCgPVKvyaI"/>
+</div>
+<p class="font-bold text-center">Ivory Coast</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Basketball Section -->
+<section class="mb-16">
+<div class="bg-slate-900 dark:bg-black rounded-3xl p-8 text-white">
+<div class="flex flex-col md:flex-row items-center gap-8">
+<div class="md:w-1/2">
+<span class="bg-primary px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-4 inline-block">Iconic Series</span>
+<h2 class="text-4xl font-black italic uppercase leading-tight mb-4 tracking-tighter">NBA Legends <br/>Collection</h2>
+<p class="text-slate-400 mb-8 max-w-sm">From the Showtime Lakers to the Bulls' Dynasty. Own a piece of hardwood history.</p>
+<div class="flex gap-4">
+<div class="flex -space-x-3">
+<div class="w-12 h-12 rounded-full border-2 border-slate-900 bg-purple-700 flex items-center justify-center font-bold text-xs">LAL</div>
+<div class="w-12 h-12 rounded-full border-2 border-slate-900 bg-red-700 flex items-center justify-center font-bold text-xs">CHI</div>
+<div class="w-12 h-12 rounded-full border-2 border-slate-900 bg-blue-700 flex items-center justify-center font-bold text-xs">GSW</div>
+</div>
+<button class="px-6 py-2 bg-white text-slate-900 font-bold rounded-lg text-sm hover:bg-primary hover:text-white transition-colors">Shop Legends</button>
+</div>
+</div>
+<div class="md:w-1/2 grid grid-cols-2 gap-4">
+<div class="aspect-[3/4] rounded-xl overflow-hidden shadow-2xl rotate-3 translate-y-4">
+<img alt="Lakers" class="w-full h-full object-cover" data-alt="Lakers Purple Jersey" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB2r8XpSJTguT9p6kxeKt59OsVHadhyXd00K8G_BnvSX5yfvCZwP4RwMPilGyBFhHr8FE_SVhgiTeJWoOrppYOJEPmWtxJoJi89E6JLXTkjNwg_83eaJZZ_LKtikY2uucLTEhmklQbVq6_9XhFgUwE6Q43bouI7gGOmzdSW7McQYFGOfGoGFa3Ra8eElQLiGj8g-cGNMzJsJQlnvyvb_0-XEEUuYjPyQf1piAbQ-5m0ESXxom4Y1aQvD_bn7E9OsrJiXXZd9TYG4iPu"/>
+</div>
+<div class="aspect-[3/4] rounded-xl overflow-hidden shadow-2xl -rotate-6">
+<img alt="Bulls" class="w-full h-full object-cover" data-alt="Chicago Bulls Red Jersey" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD43LZb2C8oWjn9dvwBL97bp-ozN1gscRKZYfavHsVGs42dYYu_Zv4IYmNb_c82qu0E2lxAGAPY9GSUd7tEzGV4FmdamtC1k5-VUYDbPEWow8W2T0-fk3GG0aC-SHIQHDYnqi9hzCPSlih2Ag5JiCNJZjC9zEpjQDJiGh7U_-3qv_ukbjLuqi7d6_-Ky6NwCYa7e4AIH5S1M30Ilz3FuDFHkl4vqbkDnh0UMgb85NMjekTpfpiSswQhdJxb8QOzCcCeELOaVJYjGh8d"/>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Rugby Section: HSBC International -->
+<section class="mb-16">
+<div class="flex items-center justify-between mb-8">
+<h2 class="text-2xl font-black uppercase tracking-tight italic">Rugby - HSBC International</h2>
+<span class="text-slate-400 text-sm font-bold tracking-widest">WORLD STAGE</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<div class="relative h-64 rounded-2xl overflow-hidden group cursor-pointer">
+<div class="absolute inset-0 bg-cover bg-center transition-transform group-hover:scale-110" data-alt="All Blacks Rugby Jersey Black" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAhvbLAqrfzXp8akxB4SNfX-UmREJrOpVQ2BOzexfuDIlLy6rwRWl0FFd0CFzefgtlpR8bP1zVnSVF2bWsgflyjoBPfTI4NMbKeNHDeCeZXkEB5f1Ynz92yWS-Abzm_3sV9Din_CxXgjhEbYWu0XKI6F1EjB1L1w3e7PsUcpRlLQc8gDtTfNGKr3YN_OduiQ4VNW6smrXlFv3sRDaJGOlCPHRagAcqoy-QslIptMTc_iMeyvAtrrgnmF9dofHm-3ii-sxMOAFMJejDL');"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+<div class="absolute bottom-4 left-4 text-white">
+<p class="text-xs font-bold uppercase tracking-widest text-primary mb-1">New Zealand</p>
+<h4 class="text-xl font-black italic">ALL BLACKS</h4>
+</div>
+</div>
+<div class="relative h-64 rounded-2xl overflow-hidden group cursor-pointer">
+<div class="absolute inset-0 bg-cover bg-center transition-transform group-hover:scale-110" data-alt="South Africa Springboks Green Jersey" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCSl2NMfXK4GVvSgB2kmcNE6p-IJHE1XkvYA8Hy_CnHUu4ngBFCdTaUpDVtFewTdG0enmskll5U1HDZJc22hdvv-k2NlYV2fcXujKS_rG_vkD6uv6IapCXu_lJ_91YT79Xe3lJBdLxyWJ7_Qx7bYxK9aDLM6zGKI2UkWCkduH0iqbh-uIEBDW591dgLmkGlS2R-YnE7otaCeleynGb2cU_UNFjw9QWpWha0Y00281AhGHY95R0_xAaT6cpfsCSafF1JobyFgr2E1U9r');"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+<div class="absolute bottom-4 left-4 text-white">
+<p class="text-xs font-bold uppercase tracking-widest text-primary mb-1">South Africa</p>
+<h4 class="text-xl font-black italic">SPRINGBOKS</h4>
+</div>
+</div>
+<div class="relative h-64 rounded-2xl overflow-hidden group cursor-pointer">
+<div class="absolute inset-0 bg-cover bg-center transition-transform group-hover:scale-110" data-alt="Fiji Rugby Jersey White" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCo76RCMxOYwzccjsAyayztHixnMykctiIKNasbHDxGr9yPsjj7bp0QEAF1aIeQN51nF5hz-zn6m0fo_x8BiTSjUBaT1BIkvfHmQK-4dZZFF_CHztPHx40vwKNo-eOpWAHT7_CMxADCpiIXXGyPND0rz1GMjIZyt9F958lR0QhcIfzV7bI0rTaMGTlpPnU0vFrL1-9MAPB5WQl7l_2kP-QaSKUn72SNVdvRf8AgMChC5JgVkXbROd1OQB1SYo7LKZV8jwNRCVZ4cMuG');"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+<div class="absolute bottom-4 left-4 text-white">
+<p class="text-xs font-bold uppercase tracking-widest text-primary mb-1">Fiji</p>
+<h4 class="text-xl font-black italic">FLYING FIJIANS</h4>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Footer Section -->
+<footer class="bg-slate-900 text-white py-16 px-6 lg:px-20 mt-12">
+<div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-4 gap-12">
+<div class="lg:col-span-1">
+<div class="flex items-center gap-2 text-primary mb-6">
+<span class="material-symbols-outlined text-4xl font-bold">shield_with_heart</span>
+<h2 class="text-2xl font-black tracking-tighter uppercase italic text-white">Aura</h2>
+</div>
+<p class="text-slate-400 text-sm mb-6 leading-relaxed">
+                        The ultimate destination for premium sports jerseys. From the heart of Nairobi to the world stage, we bring you closer to the game.
+                    </p>
+<div class="flex gap-4">
+<a class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary transition-colors" href="#"><span class="material-symbols-outlined text-xl">share</span></a>
+<a class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary transition-colors" href="#"><span class="material-symbols-outlined text-xl">thumb_up</span></a>
+<a class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-primary transition-colors" href="#"><span class="material-symbols-outlined text-xl">camera</span></a>
+</div>
+</div>
+<div class="lg:col-span-2 grid grid-cols-2 md:grid-cols-3 gap-8">
+<div>
+<h4 class="text-sm font-black uppercase tracking-widest mb-6">Shop</h4>
+<ul class="space-y-4 text-sm text-slate-400 font-medium">
+<li><a class="hover:text-primary transition-colors" href="#">Football</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Rugby</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Basketball</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Limited Edition</a></li>
+</ul>
+</div>
+<div>
+<h4 class="text-sm font-black uppercase tracking-widest mb-6">Support</h4>
+<ul class="space-y-4 text-sm text-slate-400 font-medium">
+<li><a class="hover:text-primary transition-colors" href="#">Track Order</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Returns</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Size Guide</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Shipping</a></li>
+</ul>
+</div>
+<div>
+<h4 class="text-sm font-black uppercase tracking-widest mb-6">About</h4>
+<ul class="space-y-4 text-sm text-slate-400 font-medium">
+<li><a class="hover:text-primary transition-colors" href="#">Our Story</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Careers</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Privacy</a></li>
+</ul>
+</div>
+</div>
+<div class="lg:col-span-1">
+<h4 class="text-sm font-black uppercase tracking-widest mb-6">Join the Aura Club</h4>
+<p class="text-slate-400 text-sm mb-6">Get early access to drops and exclusive content. No spam, just pure aura.</p>
+<div class="flex flex-col gap-3">
+<input class="bg-slate-800 border-none rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary" placeholder="Your email address" type="email"/>
+<button class="w-full bg-primary py-3 rounded-xl font-bold uppercase tracking-widest text-sm hover:scale-[1.02] transition-transform">Subscribe</button>
+</div>
+</div>
+</div>
+<div class="max-w-[1440px] mx-auto border-t border-slate-800 mt-16 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-500 font-bold uppercase tracking-widest">
+<p>© 2024 Aura Apparel. Designed for Winners.</p>
+<div class="flex gap-6">
+<span>Payment methods:</span>
+<div class="flex gap-2">
+<div class="h-4 w-6 bg-slate-700 rounded-sm"></div>
+<div class="h-4 w-6 bg-slate-700 rounded-sm"></div>
+<div class="h-4 w-6 bg-slate-700 rounded-sm"></div>
+</div>
+</div>
+</div>
+</footer>
+</div>
+</body></html>

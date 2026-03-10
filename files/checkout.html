@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Checkout | Aura Apparel</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "stone-dark": "#1C1917",
+          "stone-muted": "#44403C",
+          "gold-accent": "#CA8A04",
+          "stone-bg": "#FAFAF9",
+          "primary":"#CA8A04",
+        },
+        fontFamily: { "display": ["DM Sans","sans-serif"], "sans":["DM Sans","sans-serif"] },
+        borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+      },
+    },
+  }
+</script>
+<style>
+  body { font-family: 'DM Sans', sans-serif; background: #FAFAF9; color: #1C1917; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+
+  /* M-Pesa PIN modal */
+  #mpesaModal { display:none; position:fixed; inset:0; background:rgba(28,25,23,0.8); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); z-index:9999; align-items:center; justify-content:center; }
+  #mpesaModal.open { display:flex; }
+  .modal-box { background:#fff; border-radius:2rem; padding:2.5rem; max-width:400px; width:90%; text-align:center; animation: popIn .4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 1px solid rgba(202,138,4,0.1); }
+  @keyframes popIn { from{transform:scale(0.9);opacity:0} to{transform:scale(1);opacity:1} }
+
+  /* Payment method selected state */
+  .pay-btn.selected { border-color:#CA8A04 !important; background:#fefce8 !important; }
+
+  /* Spinner */
+  .spinner { width:22px;height:22px;border:3px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;display:inline-block; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* Phone number input flag */
+  .phone-prefix { background:#f1f5f9; border:1px solid #e2e8f0; border-right:none; border-radius:.5rem 0 0 .5rem; padding:0 12px; display:flex;align-items:center;font-weight:600;font-size:.9rem;color:#334155; }
+</style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display transition-colors duration-300">
+
+<!-- ===== M-PESA STK PUSH MODAL ===== -->
+<div id="mpesaModal">
+  <div class="modal-box">
+    <div id="mpesaStep1">
+      <div class="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
+        <span class="text-3xl">📱</span>
+      </div>
+      <h3 class="text-xl font-bold mb-1">M-Pesa Payment</h3>
+      <p class="text-slate-500 text-sm mb-6">A payment request of <strong class="text-slate-900" id="modalAmount">KSH 32,240</strong> will be sent to your phone.</p>
+      <div class="flex mb-5">
+        <div class="phone-prefix">🇰🇪 +254</div>
+        <input id="mpesaPhone" type="tel" placeholder="7XX XXX XXX" maxlength="9"
+          class="flex-1 border border-slate-200 rounded-r-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 focus:border-transparent"/>
+      </div>
+      <button onclick="sendStkPush()" class="w-full py-3 bg-primary text-slate-900 font-bold rounded-xl text-base hover:scale-[1.01] transition-all">
+        Send Payment Request →
+      </button>
+      <button onclick="closeMpesaModal()" class="w-full mt-3 py-2 text-slate-400 text-sm hover:text-slate-600">Cancel</button>
+    </div>
+
+    <div id="mpesaStep2" class="hidden">
+      <div class="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4 animate-pulse">
+        <span class="text-3xl">⏳</span>
+      </div>
+      <h3 class="text-xl font-bold mb-2">Check Your Phone</h3>
+      <p class="text-slate-500 text-sm mb-2">An M-Pesa prompt has been sent to <strong id="sentPhone" class="text-slate-900"></strong>.</p>
+      <p class="text-slate-500 text-sm mb-6">Enter your <strong>M-Pesa PIN</strong> to complete the payment.</p>
+      <div class="flex justify-center gap-2 mb-6">
+        <div class="spinner border-green-500 border-t-transparent"></div>
+        <span class="text-sm text-slate-500">Waiting for confirmation...</span>
+      </div>
+      <p class="text-xs text-slate-400">Didn't receive prompt? <button onclick="sendStkPush()" class="text-green-600 underline font-medium">Resend</button></p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SUCCESS SCREEN ===== -->
+<div id="successScreen" class="fixed inset-0 bg-background-light z-50 flex-col items-center justify-center p-6">
+  <div class="max-w-md w-full text-center">
+    <div class="w-24 h-24 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-6">
+      <span class="text-5xl">🎉</span>
+    </div>
+    <h2 class="text-3xl font-black mb-2">Order Confirmed!</h2>
+    <p class="text-slate-500 mb-1">Payment received via M-Pesa.</p>
+    <p class="text-slate-500 mb-6">Your order <strong id="orderRef" class="text-slate-900"></strong> is being processed.</p>
+
+    <div class="bg-white rounded-2xl border border-slate-100 p-5 text-left space-y-3 mb-6 shadow">
+      <div class="flex gap-4 items-center border-b pb-3">
+        <img class="w-16 h-16 rounded-xl object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDPlSoTHEJ1_0nJSRNoVyy5Wg3HaMH0UfPWRCelF1XRafwWfncMqgD0-aR3ElhVcsuvwLxizVAogo_21U-i_tAYnIEmtqev1fLe-U2QxOD2kkdJA6eR0yvwkECKellQXp82cbhcgltKtdwR2xl7gAOAWc7jSbGf05k81us5bQGfjONuZ5TSXVcHLhdEavtWT7u2AZd4tC4AgRpMnZCCFAu3bYF_Z37j5kRxPDt_wixwMYJlUvI3HCLxvzWtl-qfhXUY-i2-y_f196ca"/>
+        <div><p class="font-bold text-sm">Aura Classic Sneakers</p><p class="text-xs text-slate-400">Midnight White / Size 10</p><p class="text-primary font-bold text-sm">KSH 16,770</p></div>
+      </div>
+      <div class="flex gap-4 items-center">
+        <img class="w-16 h-16 rounded-xl object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7rMdSpCOCo01W0vLDhAlPqgp98vIldFfizMe4A3Y7UIlm_1FBkv-BGw6Tnk1O53kHaAWR27pmAnc-T7-lj3gwRKIeYM4F0my9HN6yeQyxItxBDEVFAFRqJ34GWsb76yRwtQ3XuOsvCoiiv9xC6YMLjB-bolmXdbvx5au3llT-5uY9Fhe9RNPh3y5ze1iJGmnu9lUArEdQgzC9mhazNGc4NDp9Kr1e7-FFTkY855A6_7jnLB_7orRc8tWsIOOhbaaDeK8wfOmbEn4Q"/>
+        <div><p class="font-bold text-sm">Essential Aura Hoodie</p><p class="text-xs text-slate-400">Obsidian Black / XL</p><p class="text-primary font-bold text-sm">KSH 11,570</p></div>
+      </div>
+    </div>
+
+    <div class="bg-green-50 border border-green-200 rounded-xl p-4 mb-6 text-sm text-green-800">
+      📲 An order confirmation has been sent to your WhatsApp.
+    </div>
+
+    <a id="whatsappConfirmLink" href="#" target="_blank"
+      class="flex items-center justify-center gap-2 w-full py-3 bg-[#25D366] text-white font-bold rounded-xl mb-3 hover:bg-[#1ebe5c] transition-all">
+      <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      View Order on WhatsApp
+    </a>
+    <button onclick="location.reload()" class="w-full py-3 border border-slate-200 rounded-xl text-slate-600 text-sm font-medium hover:bg-slate-50">
+      Continue Shopping
+    </button>
+  </div>
+</div>
+
+<!-- ===== MAIN PAGE ===== -->
+<div class="min-h-screen flex flex-col">
+<!-- Header -->
+<header class="sticky top-0 z-50 bg-white/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="flex justify-between items-center h-16">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-slate-900">
+<span class="material-symbols-outlined font-bold">bolt</span>
+</div>
+<h1 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white uppercase">Aura Apparel</h1>
+</div>
+<div class="flex items-center gap-4 text-sm font-medium">
+<span class="flex items-center gap-1 text-slate-500">
+<span class="material-symbols-outlined text-lg">lock</span>
+Secure Checkout
+</span>
+</div>
+</div>
+</div>
+</header>
+
+<!-- Progress Indicator -->
+<div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+<div class="max-w-3xl mx-auto px-4 py-6">
+<div class="flex items-center justify-between relative">
+<div class="absolute top-1/2 left-0 w-full h-0.5 bg-slate-100 dark:bg-slate-800 -translate-y-1/2 z-0"></div>
+<div class="absolute top-1/2 left-0 w-1/2 h-0.5 bg-primary -translate-y-1/2 z-0 transition-all duration-500" id="progressBar"></div>
+<div class="relative z-10 flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-primary text-slate-900 flex items-center justify-center font-bold text-sm">1</div>
+<span class="text-xs font-semibold uppercase tracking-wider">Shipping</span>
+</div>
+<div class="relative z-10 flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center font-bold text-sm border-2 border-primary">2</div>
+<span class="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">Payment</span>
+</div>
+<div class="relative z-10 flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center font-bold text-sm">3</div>
+<span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Review</span>
+</div>
+</div>
+</div>
+</div>
+
+<main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+
+<!-- Left Column: Forms -->
+<div class="lg:col-span-7 space-y-10">
+
+<!-- Trust Badges -->
+<div class="grid grid-cols-3 gap-4">
+<div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col items-center text-center gap-2">
+<span class="material-symbols-outlined text-primary text-3xl">verified</span>
+<p class="text-[10px] font-bold uppercase tracking-tighter leading-tight">Certified Quality</p>
+</div>
+<div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col items-center text-center gap-2">
+<span class="material-symbols-outlined text-primary text-3xl">published_with_changes</span>
+<p class="text-[10px] font-bold uppercase tracking-tighter leading-tight">30-Day Returns</p>
+</div>
+<div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col items-center text-center gap-2">
+<span class="material-symbols-outlined text-primary text-3xl">shield</span>
+<p class="text-[10px] font-bold uppercase tracking-tighter leading-tight">12-Month Warranty</p>
+</div>
+</div>
+
+<!-- Shipping Section -->
+<section class="space-y-6">
+<h2 class="text-2xl font-bold flex items-center gap-2">
+<span class="material-symbols-outlined">local_shipping</span>
+Shipping Details
+</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-sm font-medium text-slate-600 dark:text-slate-400">First Name</label>
+<input id="firstName" class="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-lg focus:ring-primary focus:border-primary" placeholder="John" type="text"/>
+</div>
+<div class="space-y-1">
+<label class="text-sm font-medium text-slate-600 dark:text-slate-400">Last Name</label>
+<input id="lastName" class="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-lg focus:ring-primary focus:border-primary" placeholder="Mwangi" type="text"/>
+</div>
+<div class="md:col-span-2 space-y-1">
+<label class="text-sm font-medium text-slate-600 dark:text-slate-400">Estate / Street Address</label>
+<input id="address" class="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-lg focus:ring-primary focus:border-primary" placeholder="e.g. Kileleshwa, Ngong Road, Apt 4B" type="text"/>
+</div>
+<div class="space-y-1">
+<label class="text-sm font-medium text-slate-600 dark:text-slate-400">Town / City</label>
+<input id="city" class="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-lg focus:ring-primary focus:border-primary" placeholder="Nairobi" type="text"/>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-sm font-medium text-slate-600 dark:text-slate-400">County</label>
+<select id="county" class="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-lg focus:ring-primary focus:border-primary">
+  <option value="">Select County</option>
+  <option selected>Nairobi</option>
+  <option>Mombasa</option>
+  <option>Kisumu</option>
+  <option>Nakuru</option>
+  <option>Kiambu</option>
+  <option>Machakos</option>
+  <option>Kajiado</option>
+  <option>Muranga</option>
+  <option>Nyeri</option>
+  <option>Meru</option>
+  <option>Other</option>
+</select>
+</div>
+<div class="space-y-1">
+<label class="text-sm font-medium text-slate-600 dark:text-slate-400">Delivery Notes</label>
+<input id="notes" class="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-lg focus:ring-primary focus:border-primary" placeholder="e.g. Near Total petrol station" type="text"/>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Payment Section -->
+<section class="space-y-6">
+<h2 class="text-2xl font-bold flex items-center gap-2">
+<span class="material-symbols-outlined">payments</span>
+Payment Method
+</h2>
+<div class="space-y-4">
+
+<!-- M-Pesa + WhatsApp Pay buttons (same 2-col grid as original) -->
+<div class="grid grid-cols-2 gap-4">
+  <button id="btnMpesa" onclick="selectPayment('mpesa')"
+    class="pay-btn flex flex-col items-center justify-center gap-1 p-4 rounded-xl border-2 border-slate-200 dark:border-slate-800 hover:border-primary transition-all bg-white dark:bg-slate-900">
+    <span class="font-black text-xl text-green-600">M-PESA</span>
+    <span class="text-[10px] text-slate-400 uppercase tracking-wide">Lipa na M-Pesa</span>
+  </button>
+  <button id="btnWhatsapp" onclick="selectPayment('whatsapp')"
+    class="pay-btn flex flex-col items-center justify-center gap-1 p-4 rounded-xl border-2 border-slate-200 dark:border-slate-800 hover:border-primary transition-all bg-white dark:bg-slate-900">
+    <span class="font-black text-xl text-[#25D366]">WhatsApp</span>
+    <span class="text-[10px] text-slate-400 uppercase tracking-wide">Order via chat</span>
+  </button>
+</div>
+
+<div class="relative py-4 flex items-center">
+<div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+<span class="flex-shrink mx-4 text-slate-400 text-sm">or pay with card</span>
+<div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+</div>
+
+<!-- Credit Card Form (unchanged) -->
+<div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+<div class="space-y-1">
+<label class="text-sm font-medium text-slate-600 dark:text-slate-400">Card Number</label>
+<div class="relative">
+<input id="cardNumber" oninput="formatCard(this)" class="w-full pl-10 bg-transparent border-slate-200 dark:border-slate-800 rounded-lg focus:ring-primary focus:border-primary" placeholder="0000 0000 0000 0000" type="text" maxlength="19"/>
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">credit_card</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="space-y-1">
+<label class="text-sm font-medium text-slate-600 dark:text-slate-400">Expiry Date</label>
+<input id="expiry" oninput="formatExpiry(this)" class="w-full bg-transparent border-slate-200 dark:border-slate-800 rounded-lg focus:ring-primary focus:border-primary" placeholder="MM / YY" type="text" maxlength="7"/>
+</div>
+<div class="space-y-1">
+<label class="text-sm font-medium text-slate-600 dark:text-slate-400">CVC</label>
+<input id="cvc" class="w-full bg-transparent border-slate-200 dark:border-slate-800 rounded-lg focus:ring-primary focus:border-primary" placeholder="123" type="text" maxlength="3"/>
+</div>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Validation error -->
+<div id="formError" class="hidden bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3">
+  ⚠️ Please fill in your name, address and town before proceeding.
+</div>
+
+<!-- Complete Purchase Button -->
+<button onclick="handlePurchase()"
+  class="w-full py-4 bg-primary text-slate-900 font-bold rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.01] active:scale-[0.99] transition-all text-lg flex items-center justify-center gap-2" id="purchaseBtn">
+  Complete Purchase — KSH 32,240
+</button>
+
+</div><!-- end left col -->
+
+<!-- Right Column: Order Summary (unchanged) -->
+<div class="lg:col-span-5">
+<div class="sticky top-24 bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 overflow-hidden shadow-xl shadow-slate-200/50 dark:shadow-none">
+<div class="p-6 border-b border-slate-50 dark:border-slate-800">
+<h3 class="text-lg font-bold">Order Summary (2)</h3>
+</div>
+<div class="p-6 space-y-6">
+<!-- Product 1 -->
+<div class="flex gap-4">
+<div class="w-24 h-24 rounded-2xl bg-slate-50 dark:bg-slate-800 overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDPlSoTHEJ1_0nJSRNoVyy5Wg3HaMH0UfPWRCelF1XRafwWfncMqgD0-aR3ElhVcsuvwLxizVAogo_21U-i_tAYnIEmtqev1fLe-U2QxOD2kkdJA6eR0yvwkECKellQXp82cbhcgltKtdwR2xl7gAOAWc7jSbGf05k81us5bQGfjONuZ5TSXVcHLhdEavtWT7u2AZd4tC4AgRpMnZCCFAu3bYF_Z37j5kRxPDt_wixwMYJlUvI3HCLxvzWtl-qfhXUY-i2-y_f196ca"/>
+</div>
+<div class="flex flex-col justify-between py-1">
+<div>
+<h4 class="font-bold text-sm">Aura Classic Sneakers</h4>
+<p class="text-xs text-slate-500">Midnight White / Size 10</p>
+</div>
+<p class="font-bold text-primary">KSH 16,770</p>
+</div>
+</div>
+<!-- Product 2 -->
+<div class="flex gap-4">
+<div class="w-24 h-24 rounded-2xl bg-slate-50 dark:bg-slate-800 overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7rMdSpCOCo01W0vLDhAlPqgp98vIldFfizMe4A3Y7UIlm_1FBkv-BGw6Tnk1O53kHaAWR27pmAnc-T7-lj3gwRKIeYM4F0my9HN6yeQyxItxBDEVFAFRqJ34GWsb76yRwtQ3XuOsvCoiiv9xC6YMLjB-bolmXdbvx5au3llT-5uY9Fhe9RNPh3y5ze1iJGmnu9lUArEdQgzC9mhazNGc4NDp9Kr1e7-FFTkY855A6_7jnLB_7orRc8tWsIOOhbaaDeK8wfOmbEn4Q"/>
+</div>
+<div class="flex flex-col justify-between py-1">
+<div>
+<h4 class="font-bold text-sm">Essential Aura Hoodie</h4>
+<p class="text-xs text-slate-500">Obsidian Black / XL</p>
+</div>
+<p class="font-bold text-primary">KSH 11,570</p>
+</div>
+</div>
+
+<div class="pt-6 border-t border-slate-50 dark:border-slate-800 space-y-3">
+<div class="flex justify-between text-sm">
+<span class="text-slate-500">Subtotal</span>
+<span class="font-medium">KSH 28,340</span>
+</div>
+<div class="flex justify-between text-sm">
+<span class="text-slate-500">Shipping</span>
+<span class="text-primary font-medium">Free</span>
+</div>
+<div class="flex justify-between text-sm">
+<span class="text-slate-500">VAT (16%)</span>
+<span class="font-medium">KSH 3,900</span>
+</div>
+<div class="pt-3 flex justify-between items-end">
+<span class="text-lg font-bold">Total</span>
+<div class="text-right">
+<p class="text-2xl font-black text-slate-900 dark:text-white leading-none">KSH 32,240</p>
+<p class="text-[10px] text-slate-400 uppercase tracking-widest mt-1">Include VAT</p>
+</div>
+</div>
+</div>
+
+<!-- Promo Code -->
+<div class="flex gap-2">
+<input id="promoInput" class="flex-grow bg-slate-50 dark:bg-slate-800 border-none rounded-lg text-sm focus:ring-primary" placeholder="Promo code" type="text"/>
+<button onclick="applyPromo()" class="px-4 py-2 bg-slate-900 dark:bg-white dark:text-slate-900 text-white rounded-lg text-sm font-bold">Apply</button>
+</div>
+<div id="promoMsg" class="hidden text-xs font-medium mt-1"></div>
+
+</div>
+
+<!-- Trust Badge Footer -->
+<div class="bg-primary/10 p-4 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">verified_user</span>
+<div class="text-[11px] leading-tight">
+<p class="font-bold text-slate-900 dark:text-white uppercase tracking-tight">100% Secure Transaction</p>
+<p class="text-slate-600 dark:text-slate-400">Encryption powered by AuraShield™</p>
+</div>
+</div>
+</div>
+</div>
+
+</div><!-- end grid -->
+</main>
+
+<!-- Footer -->
+<footer class="py-8 border-t border-slate-200 dark:border-slate-800 mt-12">
+<div class="max-w-7xl mx-auto px-4 text-center space-y-4">
+<div class="flex justify-center gap-6 opacity-50 grayscale hover:grayscale-0 transition-all">
+<img alt="Visa" class="h-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDVQI94japq7ffpbVaYKLoXaawkqUoC49UvlSIBHDDFxjibdvb_NAHdUkDFsvtLu1uvX2JLe_iYeHpciYmVNbXWF0SPKqV1vlXWidGSKcNYlBpDWflb--niL-IvL6dcsu7Ty0J7rXCCBea12WjTNkbN03-6EJp4y0bMAFaqgPaakSz6xq_xj4y5aIKxEz8mT5mjYpAnI45ipHLzX70qQ3Zr0UpRJnWB4EwdQ3zNQUQ-B_bkkashxG_I0-TMmTxQCacCIuG5sZu0x07h"/>
+<img alt="Mastercard" class="h-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDgUIIO8WNruUu2DoX4T0BJypjaW_CVQPveLGZHfL3zo0wwUjShVQSWQbltDgoOFDtVF4xgOunt2iD_bPZbgmyoF9_OBbZTTSDlLiRK40XPC19jQsYHyLnF7DIcHu43R7z5yChIK1av8qvQVUzlvMxpFXbJ8M5pBpgiuePQAY6L5cBP1yIBRQlZQyvz8m0vQDtaGsWR6uavZMOKw99jdlaMktt1eGh74HhNXS3m2TPbqmfMJGv9-Ohr7zcYNulHdA8eXGsPbzUeQcCD"/>
+<img alt="M-Pesa" class="h-4" src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/M-PESA_LOGO-01.svg/320px-M-PESA_LOGO-01.svg.png"/>
+</div>
+<p class="text-xs text-slate-400">© 2024 Aura Apparel. All rights reserved. <br class="sm:hidden"/> Terms of Service • Privacy Policy</p>
+</div>
+</footer>
+</div><!-- end min-h-screen -->
+
+<script>
+// ============ CONFIG — change these to your details ============
+const YOUR_WHATSAPP = '254700000000'; // ← replace with your number
+const STORE_NAME    = 'Aura Apparel';
+const TOTAL_KSH     = 32240;
+const PROMO_CODES   = { 'AURA10': 10, 'NAIROBI20': 20 }; // code: % discount
+// ==============================================================
+
+let selectedPayment = null;
+
+// Select payment method
+function selectPayment(method) {
+  selectedPayment = method;
+  document.querySelectorAll('.pay-btn').forEach(b => b.classList.remove('selected'));
+  // Clear card inputs when M-Pesa or WhatsApp selected
+  if (method === 'mpesa') {
+    document.getElementById('btnMpesa').classList.add('selected');
+  } else if (method === 'whatsapp') {
+    document.getElementById('btnWhatsapp').classList.add('selected');
+  }
+}
+
+// Validate shipping fields
+function validateForm() {
+  const first = document.getElementById('firstName').value.trim();
+  const last  = document.getElementById('lastName').value.trim();
+  const addr  = document.getElementById('address').value.trim();
+  const city  = document.getElementById('city').value.trim();
+  return first && last && addr && city;
+}
+
+// Main purchase handler
+function handlePurchase() {
+  document.getElementById('formError').classList.add('hidden');
+  if (!validateForm()) {
+    document.getElementById('formError').classList.remove('hidden');
+    document.getElementById('formError').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (selectedPayment === 'mpesa') {
+    openMpesaModal();
+  } else if (selectedPayment === 'whatsapp') {
+    sendWhatsAppOrder();
+  } else {
+    // Card payment — simulate
+    processCardPayment();
+  }
+}
+
+// ===== M-PESA MODAL =====
+function openMpesaModal() {
+  document.getElementById('modalAmount').textContent = `KSH ${TOTAL_KSH.toLocaleString()}`;
+  document.getElementById('mpesaStep1').classList.remove('hidden');
+  document.getElementById('mpesaStep2').classList.add('hidden');
+  document.getElementById('mpesaModal').classList.add('open');
+}
+function closeMpesaModal() {
+  document.getElementById('mpesaModal').classList.remove('open');
+}
+function sendStkPush() {
+  const rawPhone = document.getElementById('mpesaPhone').value.trim();
+  if (!rawPhone || rawPhone.length < 9) {
+    alert('Please enter a valid Safaricom number e.g. 712345678');
+    return;
+  }
+  const phone = '254' + rawPhone.replace(/^0/, '');
+  document.getElementById('sentPhone').textContent = '+' + phone;
+  document.getElementById('mpesaStep1').classList.add('hidden');
+  document.getElementById('mpesaStep2').classList.remove('hidden');
+
+  // Simulate STK push response after 4 seconds
+  // In production: replace this with a real IntaSend / Daraja API call
+  setTimeout(() => {
+    closeMpesaModal();
+    showSuccess(phone);
+  }, 4000);
+}
+
+// ===== WHATSAPP ORDER =====
+function sendWhatsAppOrder() {
+  const first  = document.getElementById('firstName').value.trim();
+  const last   = document.getElementById('lastName').value.trim();
+  const addr   = document.getElementById('address').value.trim();
+  const city   = document.getElementById('city').value.trim();
+  const county = document.getElementById('county').value;
+  const notes  = document.getElementById('notes').value.trim();
+  const ref    = generateRef();
+
+  const msg = encodeURIComponent(
+    `🛍️ *New Order — ${STORE_NAME}*\n` +
+    `Order Ref: *${ref}*\n\n` +
+    `👤 *Customer:* ${first} ${last}\n` +
+    `📍 *Address:* ${addr}, ${city}, ${county}\n` +
+    (notes ? `📝 *Notes:* ${notes}\n` : '') +
+    `\n🛒 *Items:*\n` +
+    `• Aura Classic Sneakers (Midnight White / Size 10) — KSH 16,770\n` +
+    `• Essential Aura Hoodie (Obsidian Black / XL) — KSH 11,570\n\n` +
+    `💰 *Total: KSH ${TOTAL_KSH.toLocaleString()}*\n` +
+    `💳 Payment: WhatsApp / On Delivery`
+  );
+  window.open(`https://wa.me/${YOUR_WHATSAPP}?text=${msg}`, '_blank');
+  showSuccess(null, ref);
+}
+
+// ===== CARD PAYMENT (Simulated) =====
+function processCardPayment() {
+  const card = document.getElementById('cardNumber').value.replace(/\s/g,'');
+  const exp  = document.getElementById('expiry').value;
+  const cvc  = document.getElementById('cvc').value;
+  if (card.length < 16 || !exp || cvc.length < 3) {
+    alert('Please complete your card details.');
+    return;
+  }
+  const btn = document.getElementById('purchaseBtn');
+  btn.innerHTML = '<span class="spinner border-slate-900 border-t-transparent"></span> Processing...';
+  btn.disabled = true;
+  setTimeout(() => showSuccess(), 2500);
+}
+
+// ===== SUCCESS SCREEN =====
+function showSuccess(phone, ref) {
+  const orderRef = ref || generateRef();
+  document.getElementById('orderRef').textContent = `#${orderRef}`;
+
+  // Build WhatsApp confirmation link
+  const first = document.getElementById('firstName').value.trim();
+  const confirmMsg = encodeURIComponent(
+    `✅ Hi ${first}! Your ${STORE_NAME} order *#${orderRef}* has been confirmed.\n` +
+    `Total paid: *KSH ${TOTAL_KSH.toLocaleString()}*\n` +
+    `We'll deliver within 1-3 business days in Nairobi 🚚`
+  );
+  const waPhone = phone || YOUR_WHATSAPP;
+  document.getElementById('whatsappConfirmLink').href =
+    `https://wa.me/${waPhone}?text=${confirmMsg}`;
+
+  document.getElementById('successScreen').classList.add('open');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== PROMO CODE =====
+function applyPromo() {
+  const code = document.getElementById('promoInput').value.trim().toUpperCase();
+  const msg  = document.getElementById('promoMsg');
+  if (PROMO_CODES[code]) {
+    const disc = PROMO_CODES[code];
+    msg.textContent = `✅ Promo applied! ${disc}% discount added.`;
+    msg.className = 'text-xs font-medium mt-1 text-green-600';
+  } else {
+    msg.textContent = '❌ Invalid promo code. Try AURA10 or NAIROBI20.';
+    msg.className = 'text-xs font-medium mt-1 text-red-500';
+  }
+  msg.classList.remove('hidden');
+}
+
+// ===== HELPERS =====
+function generateRef() {
+  return 'AA' + Date.now().toString().slice(-6).toUpperCase();
+}
+function formatCard(input) {
+  let v = input.value.replace(/\D/g, '').slice(0, 16);
+  input.value = v.replace(/(.{4})/g, '$1 ').trim();
+}
+function formatExpiry(input) {
+  let v = input.value.replace(/\D/g, '').slice(0, 4);
+  if (v.length >= 3) v = v.slice(0,2) + ' / ' + v.slice(2);
+  input.value = v;
+}
+</script>
+</body></html>

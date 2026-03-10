@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>Aura Apparel</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Public+Sans:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+    rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#ec5b13",
+            "background-light": "#f8f6f6",
+            "background-dark": "#221610"
+          },
+          fontFamily: { "display": ["Inter", "Public Sans", "sans-serif"] },
+          borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Public Sans', sans-serif;
+      background: #f8f6f6;
+    }
+
+    /* ── Page switching ── */
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* ── Cart Drawer ── */
+    #cartDrawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100%;
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      z-index: 9999;
+      transform: translateX(100%);
+      transition: transform .35s cubic-bezier(.4, 0, .2, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -8px 0 40px rgba(0, 0, 0, .18);
+    }
+
+    #cartDrawer.open {
+      transform: translateX(0);
+    }
+
+    #cartOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .45);
+      z-index: 9998;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s;
+    }
+
+    #cartOverlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    #cartItems {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    #cartItems::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    #cartItems::-webkit-scrollbar-thumb {
+      background: #e2e8f0;
+      border-radius: 99px;
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a1a1a;
+      color: #ec5b13;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all .3s ease;
+      z-index: 99999;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Qty buttons ── */
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .15s;
+    }
+
+    .qty-btn:hover {
+      background: #ec5b13;
+      color: #fff;
+    }
+
+    /* ── Filter pills ── */
+    .fp-active {
+      background: #ec5b13 !important;
+      color: #fff !important;
+      border-color: #ec5b13 !important;
+    }
+
+    /* ── Nav active link ── */
+    .nav-link {
+      transition: color .2s;
+    }
+
+    .nav-link.active {
+      color: #ec5b13;
+      font-weight: 700;
+    }
+
+    /* ── Product cards ── */
+    .product-card {
+      transition: all .3s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .1);
+    }
+
+    .j-color-active {
+      box-shadow: 0 0 0 2px #ec5b13, 0 0 0 4px #fff;
+    }
+
+    @keyframes jordansLazySlide {
+      from {
+        opacity: 0;
+        transform: translateX(40px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .jordans-lazy-in {
+        animation: none !important;
+      }
+    }
+
+    /* ── Scrollbar for pages ── */
+    html {
+      scroll-behavior: smooth;
+    }
+  </style>
+</head>
+
+<body class="bg-background-light text-slate-900 antialiased">
+
+  <!-- ══════════════════════════════════════════
+     SHARED: CART OVERLAY + DRAWER + TOAST
+══════════════════════════════════════════ -->
+  <div id="cartOverlay" onclick="closeCart()"></div>
+
+  <div id="cartDrawer">
+    <div
+      style="display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid #f1f5f9;flex-shrink:0;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span class="material-symbols-outlined" style="color:#475569;">shopping_bag</span>
+        <span style="font-size:18px;font-weight:900;">Your Cart</span>
+        <span id="cartCountBadge"
+          style="background:#ec5b13;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;min-width:20px;text-align:center;">0</span>
+      </div>
+      <button onclick="closeCart()"
+        style="background:none;border:none;cursor:pointer;padding:8px;border-radius:50%;display:flex;align-items:center;">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div id="emptyCart"
+      style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:16px;padding:48px 24px;text-align:center;">
+      <div
+        style="width:80px;height:80px;border-radius:50%;background:#f1f5f9;display:flex;align-items:center;justify-content:center;">
+        <span class="material-symbols-outlined" style="font-size:36px;color:#94a3b8;">shopping_bag</span>
+      </div>
+      <p style="font-weight:700;color:#334155;font-size:17px;margin:0;">Your cart is empty</p>
+      <p style="color:#94a3b8;font-size:13px;margin:0;">Add some items to get started</p>
+      <button onclick="closeCart()"
+        style="background:#ec5b13;color:#fff;font-weight:700;padding:10px 24px;border-radius:12px;border:none;cursor:pointer;font-size:13px;margin-top:4px;">Continue
+        Shopping</button>
+    </div>
+    <div id="cartItems" style="padding:0 24px;"></div>
+    <div id="cartFooter" style="display:none;padding:20px 24px;border-top:1px solid #f1f5f9;flex-shrink:0;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:#64748b;margin-bottom:8px;">
+        <span>Subtotal</span><span id="cartSubtotal" style="font-weight:600;color:#1e293b;">KSH 0</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:#64748b;margin-bottom:16px;">
+        <span>Shipping</span><span style="font-weight:600;color:#ec5b13;">Free</span></div>
+      <div
+        style="display:flex;justify-content:space-between;font-weight:900;font-size:16px;border-top:1px solid #f1f5f9;padding-top:16px;margin-bottom:16px;">
+        <span>Total</span><span id="cartTotal" style="color:#ec5b13;font-size:20px;">KSH 0</span></div>
+      <a href="checkout.html" onclick="saveCartToSession()"
+        style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;background:#ec5b13;color:#fff;font-weight:900;border-radius:12px;text-decoration:none;font-size:15px;box-shadow:0 8px 24px rgba(236,91,19,.3);">
+        Proceed to Checkout <span class="material-symbols-outlined" style="font-size:16px;">arrow_forward</span>
+      </a>
+      <button onclick="clearCart()"
+        style="width:100%;margin-top:12px;background:none;border:none;color:#94a3b8;font-size:12px;cursor:pointer;padding:6px;">Clear
+        cart</button>
+    </div>
+  </div>
+
+  <div id="toast">
+    <span class="material-symbols-outlined" style="font-size:16px;">check_circle</span>
+    <span id="toastMsg"></span>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+     SHARED: HEADER / NAV
+══════════════════════════════════════════ -->
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200"
+    style="font-family:'Inter',sans-serif;">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-4">
+
+        <!-- Logo -->
+        <button onclick="showPage('home')"
+          class="flex items-center gap-2 flex-shrink-0 hover:opacity-80 transition-opacity">
+          <div class="bg-[#ec5b13] p-1.5 rounded-lg">
+            <span class="material-symbols-outlined text-white text-xl font-bold">storm</span>
+          </div>
+          <span class="text-xl font-black tracking-tight">Aura Apparel</span>
+        </button>
+
+        <!-- Desktop Nav -->
+        <nav class="hidden md:flex items-center gap-6 text-sm font-semibold">
+          <button onclick="showPage('home')" id="nav-home" class="nav-link hover:text-[#ec5b13]">Home</button>
+          <button onclick="showPage('jordans')" id="nav-jordans" class="nav-link hover:text-[#ec5b13]">Jordans</button>
+          <button onclick="showPage('airforce')" id="nav-airforce" class="nav-link hover:text-[#ec5b13]">Air
+            Force</button>
+          <button onclick="showPage('airmax')" id="nav-airmax" class="nav-link hover:text-[#ec5b13]">Air Max</button>
+        </nav>
+
+        <!-- Search + Icons -->
+        <div class="flex items-center gap-3">
+          <div class="relative hidden sm:block">
+            <span
+              class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+            <input id="globalSearch"
+              class="bg-slate-100 border-none rounded-full py-2 pl-10 pr-4 text-sm focus:ring-2 focus:ring-[#ec5b13] w-48"
+              placeholder="Search..." oninput="handleGlobalSearch(this.value)" />
+          </div>
+          <button class="p-2 hover:bg-slate-100 rounded-full transition-colors">
+            <span class="material-symbols-outlined">person</span>
+          </button>
+          <button onclick="openCart()" class="p-2 hover:bg-slate-100 rounded-full transition-colors relative">
+            <span class="material-symbols-outlined">shopping_bag</span>
+            <span id="navCartCount"
+              class="hidden absolute top-1 right-1 bg-[#ec5b13] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+          <!-- Mobile menu button -->
+          <button id="mobileMenuBtn" onclick="toggleMobileMenu()" class="md:hidden p-2 hover:bg-slate-100 rounded-full">
+            <span class="material-symbols-outlined">menu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div id="mobileMenu" class="hidden md:hidden pb-4 border-t border-slate-100 pt-4">
+        <div class="flex flex-col gap-2">
+          <button onclick="showPage('home');toggleMobileMenu()"
+            class="text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold">Home</button>
+          <button onclick="showPage('jordans');toggleMobileMenu()"
+            class="text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold">Jordans</button>
+          <button onclick="showPage('airforce');toggleMobileMenu()"
+            class="text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold">Air Force 1</button>
+          <button onclick="showPage('airmax');toggleMobileMenu()"
+            class="text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-semibold">Air Max</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════
+     PAGE: HOME
+══════════════════════════════════════════ -->
+  <div id="page-home" class="page active">
+
+    <!-- Hero -->
+    <section class="relative px-4 sm:px-6 lg:px-8 py-8">
+      <div class="max-w-7xl mx-auto rounded-3xl overflow-hidden relative min-h-[500px] flex items-center">
+        <div class="absolute inset-0 z-0">
+          <div class="absolute inset-0 bg-gradient-to-r from-[#221610]/80 via-[#221610]/40 to-transparent z-10"></div>
+          <img class="w-full h-full object-cover"
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBaSzlYd6msYTTn3PcstG97ZM_n6d1wX-yhN-l-GQRDjt_D_A40g9DWyB4nkTJuKl9yMddNFx6eFOyrGci6QOaWVyea5pBoOyzEixujjKlJ3Llfhrw_wU_z9hNo0QwX82KsipQ1j1UbphQPjtUl8TSYxtuBH32JoKMS5Fvmd_TF4JczDxovqlepys9XUeaaOEEv8xOTRD_4g4Ud67bHBQfutQnxc79GLoKtV1hnnBPt1-chynLZ_OGw3cm2Dbo7YTQODSbEicXBNW4b"
+            alt="Hero" />
+        </div>
+        <div class="relative z-20 px-8 sm:px-12 max-w-2xl">
+          <span
+            class="inline-block px-3 py-1 bg-[#ec5b13]/20 text-[#ec5b13] text-xs font-bold rounded-full mb-4 uppercase tracking-wider">Premium
+            Sneakers & Apparel</span>
+          <h2 class="text-4xl sm:text-6xl font-black text-white leading-tight mb-6">Iconic Style.<br /><span
+              class="text-[#ec5b13]">Unmatched Feel.</span></h2>
+          <p class="text-slate-200 text-lg mb-8 max-w-md">Jordans, Air Force, Air Max — the world's most iconic
+            sneakers, all in one place. KSH prices, M-Pesa checkout.</p>
+          <button onclick="document.getElementById('home-bestsellers').scrollIntoView({behavior:'smooth'})"
+            class="bg-[#ec5b13] text-white font-bold py-3 px-8 rounded-full transition-all flex items-center gap-2 hover:opacity-90">
+            Shop Now <span class="material-symbols-outlined">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Collections -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="flex items-center justify-between mb-8">
+        <h3 class="text-2xl font-black">Featured Collections</h3>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div onclick="showPage('jordans')"
+          class="group relative rounded-2xl overflow-hidden aspect-[4/3] bg-slate-200 cursor-pointer">
+          <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAlTazWYe0bhT8oKzweRnzNUXDAMSasvHXKEPXr_PbG7Wcq1_xnj_8qfy5r7E16IstH8MBDgyhct0u-824NwrwG-1__l5Y2prtL5kupgxXcpRoNDTWY6x4oVa-vTc-IvnKqHKUUcVroAdaMA49-D6yhaCMugoEkkrZWpmr4dOoVPEr4WWyUM5D4_V_1qhUrC4xkXNPTaANDKH_b_M4l587RtBIawJI-ykEC-UvnpaD9E1bEI9gyZxAUJ0sz-8b69bjEa4nGirx9C53I"
+            alt="Jordans" />
+          <div class="absolute inset-0 bg-gradient-to-t from-[#221610]/80 to-transparent flex flex-col justify-end p-6">
+            <h4 class="text-white text-2xl font-black mb-1">JORDANS</h4>
+            <p class="text-slate-300 text-sm mb-4">From KSH 37,690</p>
+            <span
+              class="bg-white/15 backdrop-blur text-white border border-white/20 px-4 py-2 rounded-lg text-sm font-semibold w-max">Explore
+              →</span>
+          </div>
+        </div>
+        <div onclick="showPage('airforce')"
+          class="group relative rounded-2xl overflow-hidden aspect-[4/3] bg-slate-900 cursor-pointer">
+          <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBfq2TZJXH0VrJBQEEuTD0eyb0kpEL2Ccm9RwwLCgPvsi6VCayzRcnVT_Sq8UmcHgDME-aCQ7Q5dw3AtpzBqZ2aRIsU9cYQKFM-QSFVm72WSZbhMDB4F1Xccll6eVEEzv-SsJfT5YOLsXp8DIKsXmY-rmHTcxGE4SkL67V9q3sv1zqV8jgY-OONbEiJ3po-GkT_phY19nMEdfXzLaTybfTRUYe2YokkwA7T87omqRttnkMrNHbf-i0P5j1Oq7XA6vHEdMgKPC-w83w9"
+            alt="Air Force" />
+          <div class="absolute inset-0 bg-gradient-to-t from-[#221610]/80 to-transparent flex flex-col justify-end p-6">
+            <h4 class="text-white text-2xl font-black mb-1">AIR FORCE 1</h4>
+            <p class="text-slate-300 text-sm mb-4">From KSH 29,890</p>
+            <span
+              class="bg-white/15 backdrop-blur text-white border border-white/20 px-4 py-2 rounded-lg text-sm font-semibold w-max">Explore
+              →</span>
+          </div>
+        </div>
+        <div onclick="showPage('airmax')"
+          class="group relative rounded-2xl overflow-hidden aspect-[4/3] bg-slate-200 cursor-pointer">
+          <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGcNtEMUURcHXQSBRYiVnTGrLlWhTrmALHmSBXn7a9txFhgpJW_hqloB8kPnGBNUpAOWOBZixqhy-5HHpCgIfvOe3DqmXV1DBcym4EO2AmraShSd3HnLScf5UK2M3MCAM8hlAaRfg9VvTZE6aiQi4Ka9riM1MfFFWMqqfcKa3FkdNsWct5L04D53B62-N9_C07wPOdLgbNEplOLJv36eyyvroQ8EvPgHslBICfs0NpJxuJQfvjTRghL5v7oPnwIJGt3qgiCZ6uanPi"
+            alt="Air Max" />
+          <div class="absolute inset-0 bg-gradient-to-t from-[#221610]/70 to-transparent flex flex-col justify-end p-6">
+            <h4 class="text-white text-2xl font-black mb-1">AIR MAX</h4>
+            <p class="text-slate-300 text-sm mb-4">From KSH 15,600</p>
+            <span
+              class="bg-white/15 backdrop-blur text-white border border-white/20 px-4 py-2 rounded-lg text-sm font-semibold w-max">Explore
+              →</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Best Sellers -->
+    <section id="home-bestsellers" class="bg-slate-100 py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-10 text-center">
+          <h3 class="text-3xl font-black mb-2">Best Sellers</h3>
+          <p class="text-slate-500">The most-loved kicks across all collections</p>
+        </div>
+        <div id="home-productGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-6"></div>
+      </div>
+    </section>
+
+    <!-- Trust -->
+    <section class="py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="flex flex-col items-center text-center p-6 bg-white rounded-2xl border border-slate-100">
+          <div class="w-16 h-16 bg-[#ec5b13]/10 rounded-full flex items-center justify-center text-[#ec5b13] mb-4"><span
+              class="material-symbols-outlined text-4xl">verified</span></div>
+          <h4 class="text-lg font-bold mb-2">100% Authentic</h4>
+          <p class="text-slate-500 text-sm leading-relaxed">Every pair is verified authentic. No fakes, no compromises.
+          </p>
+        </div>
+        <div class="flex flex-col items-center text-center p-6 bg-white rounded-2xl border border-slate-100">
+          <div class="w-16 h-16 bg-[#ec5b13]/10 rounded-full flex items-center justify-center text-[#ec5b13] mb-4"><span
+              class="material-symbols-outlined text-4xl">bolt</span></div>
+          <h4 class="text-lg font-bold mb-2">Fast Nairobi Delivery</h4>
+          <p class="text-slate-500 text-sm leading-relaxed">Same-day delivery within Nairobi on orders before 12PM.</p>
+        </div>
+        <div class="flex flex-col items-center text-center p-6 bg-white rounded-2xl border border-slate-100">
+          <div class="w-16 h-16 bg-[#ec5b13]/10 rounded-full flex items-center justify-center text-[#ec5b13] mb-4"><span
+              class="material-symbols-outlined text-4xl">smartphone</span></div>
+          <h4 class="text-lg font-bold mb-2">M-Pesa Checkout</h4>
+          <p class="text-slate-500 text-sm leading-relaxed">Pay easily with M-Pesa STK push. Simple, secure, instant.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Newsletter -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+      <div class="bg-[#ec5b13] rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8">
+        <div class="max-w-md text-white">
+          <h3 class="text-3xl font-black mb-3">Join the Aura Club</h3>
+          <p class="font-medium opacity-80">Get early access to drops and exclusive member rewards.</p>
+        </div>
+        <form class="flex gap-2 w-full max-w-sm" onsubmit="handleNL(event,'home')">
+          <input
+            class="flex-1 rounded-xl border-none bg-white text-slate-800 placeholder:text-slate-400 px-4 py-3 focus:ring-2 focus:ring-[#221610]"
+            placeholder="Enter your email" type="email" />
+          <button type="submit"
+            class="bg-[#221610] text-[#ec5b13] px-6 py-3 rounded-xl font-bold hover:opacity-90 transition-opacity">Subscribe</button>
+        </form>
+      </div>
+    </section>
+  </div><!-- /page-home -->
+
+
+  <!-- ══════════════════════════════════════════
+     PAGE: JORDANS
+══════════════════════════════════════════ -->
+  <div id="page-jordans" class="page">
+    <div class="max-w-[1440px] mx-auto flex flex-col md:flex-row min-h-screen">
+
+      <!-- Sidebar -->
+      <aside class="w-full md:w-64 flex-shrink-0 p-6 border-r border-slate-200 bg-white">
+        <div class="sticky top-20 space-y-8">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Navigation</h3>
+            <ul class="space-y-1">
+              <li><button onclick="showPage('jordans')"
+                  class="flex items-center gap-3 w-full px-3 py-2 rounded-xl bg-[#ec5b13] text-white font-bold shadow-lg text-sm"><span
+                    class="material-symbols-outlined text-sm">steps</span>Jordans</button></li>
+              <li><button onclick="showPage('airforce')"
+                  class="flex items-center gap-3 w-full px-3 py-2 rounded-xl hover:bg-slate-100 font-medium text-sm transition-colors"><span
+                    class="material-symbols-outlined text-slate-400 text-sm">footprint</span>Air Force</button></li>
+              <li><button onclick="showPage('airmax')"
+                  class="flex items-center gap-3 w-full px-3 py-2 rounded-xl hover:bg-slate-100 font-medium text-sm transition-colors"><span
+                    class="material-symbols-outlined text-slate-400 text-sm">airwave</span>Air Max</button></li>
+            </ul>
+          </div>
+          <div class="pt-6 border-t border-slate-200">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Filters</h3>
+            <details class="group mb-4" open>
+              <summary class="flex items-center justify-between cursor-pointer list-none py-2 font-semibold text-sm">
+                Gender <span
+                  class="material-symbols-outlined text-sm group-open:rotate-180 transition-transform">expand_more</span>
+              </summary>
+              <div class="mt-2 space-y-2 px-1">
+                <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox"
+                    class="j-gender-filter rounded accent-[#ec5b13]" data-gender="men" onchange="setJordansFacetFilters()" /> Men's</label>
+                <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox"
+                    class="j-gender-filter rounded accent-[#ec5b13]" data-gender="women" onchange="setJordansFacetFilters()" /> Women's</label>
+                <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox"
+                    class="j-gender-filter rounded accent-[#ec5b13]" data-gender="unisex" onchange="setJordansFacetFilters()" /> Unisex</label>
+              </div>
+            </details>
+            <details class="group">
+              <summary class="flex items-center justify-between cursor-pointer list-none py-2 font-semibold text-sm">
+                Color <span
+                  class="material-symbols-outlined text-sm group-open:rotate-180 transition-transform">expand_more</span>
+              </summary>
+              <div class="mt-3 grid grid-cols-5 gap-2 px-1">
+                <button type="button" onclick="toggleJordansColorFilter('black', this)" aria-pressed="false"
+                  class="size-6 rounded-full bg-black" title="Black"></button>
+                <button type="button" onclick="toggleJordansColorFilter('white', this)" aria-pressed="false"
+                  class="size-6 rounded-full bg-white ring-1 ring-slate-300" title="White"></button>
+                <button type="button" onclick="toggleJordansColorFilter('red', this)" aria-pressed="false"
+                  class="size-6 rounded-full bg-red-600" title="Red"></button>
+                <button type="button" onclick="toggleJordansColorFilter('blue', this)" aria-pressed="false"
+                  class="size-6 rounded-full bg-blue-600" title="Blue"></button>
+                <button type="button" onclick="toggleJordansColorFilter('grey', this)" aria-pressed="false"
+                  class="size-6 rounded-full bg-slate-400" title="Grey"></button>
+              </div>
+            </details>
+            <button onclick="clearJordansFacetFilters()"
+              class="mt-5 text-xs font-semibold uppercase tracking-widest text-[#ec5b13] hover:opacity-80">Clear Filters</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <section class="flex-1 p-6 md:p-10 bg-background-light">
+        <div class="mb-10">
+          <span class="text-[#ec5b13] font-bold tracking-[0.2em] text-xs uppercase">Legacy Collection</span>
+          <h1 class="text-6xl md:text-8xl font-black italic uppercase leading-none tracking-tighter mt-1 mb-4">JORDANS
+          </h1>
+          <p class="max-w-2xl text-slate-600 leading-relaxed">Experience the legacy of flight. From the hardwood to the
+            streets, the Jordan brand continues to redefine basketball culture with iconic silhouettes and unmatched
+            performance.</p>
+          <div class="flex gap-3 mt-6 flex-wrap">
+            <button onclick="setPageFilter('jordans','all')" data-filter="all"
+              class="j-filter fp-active px-6 py-2 rounded-full border border-slate-200 text-sm font-semibold transition-all">All
+              Models</button>
+            <button onclick="setPageFilter('jordans','new')" data-filter="new"
+              class="j-filter px-6 py-2 rounded-full border border-slate-200 text-sm font-semibold hover:border-[#ec5b13] transition-all">New
+              Arrivals</button>
+            <button onclick="setPageFilter('jordans','retro')" data-filter="retro"
+              class="j-filter px-6 py-2 rounded-full border border-slate-200 text-sm font-semibold hover:border-[#ec5b13] transition-all">Retro
+              Collection</button>
+            <button onclick="setPageFilter('jordans','performance')" data-filter="performance"
+              class="j-filter px-6 py-2 rounded-full border border-slate-200 text-sm font-semibold hover:border-[#ec5b13] transition-all">Performance</button>
+          </div>
+        </div>
+        <div id="jordans-productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mb-16"></div>
+        <!-- Aura Club -->
+        <div class="rounded-3xl bg-slate-900 p-8 md:p-12 text-center overflow-hidden relative">
+          <div class="absolute -top-24 -left-24 w-64 h-64 bg-[#ec5b13]/20 rounded-full blur-3xl"></div>
+          <div class="absolute -bottom-24 -right-24 w-64 h-64 bg-[#ec5b13]/20 rounded-full blur-3xl"></div>
+          <div class="relative z-10">
+            <h2 class="text-3xl md:text-5xl font-black text-white mb-4 italic uppercase">Join the Aura Club</h2>
+            <p class="text-slate-400 max-w-lg mx-auto mb-8">Sign up for early access to the next Jordan drop and
+              exclusive member-only rewards.</p>
+            <form class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto" onsubmit="handleNL(event,'jordans')">
+              <input
+                class="flex-1 px-6 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#ec5b13]"
+                placeholder="Enter your email" type="email" />
+              <button class="bg-[#ec5b13] text-white font-bold px-8 py-3 rounded-xl" type="submit">Subscribe</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div><!-- /page-jordans -->
+
+
+  <!-- ══════════════════════════════════════════
+     PAGE: AIR FORCE
+══════════════════════════════════════════ -->
+  <div id="page-airforce" class="page">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row min-h-screen">
+
+      <!-- Sidebar -->
+      <aside class="w-full md:w-64 flex-shrink-0 p-6 border-r border-slate-200 bg-white">
+        <div class="sticky top-20 flex flex-col gap-6">
+          <div>
+            <h3 class="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Categories</h3>
+            <nav class="flex flex-col gap-1">
+              <button onclick="showPage('jordans')"
+                class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 transition-all text-left"><span
+                  class="material-symbols-outlined text-xl text-slate-400">steps</span>Jordans</button>
+              <button onclick="showPage('airforce')"
+                class="flex items-center gap-3 rounded-xl bg-[#ec5b13] px-3 py-2 text-sm font-bold text-white shadow-lg text-left"><span
+                  class="material-symbols-outlined text-xl">check_circle</span>Air Force</button>
+              <button onclick="showPage('airmax')"
+                class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 transition-all text-left"><span
+                  class="material-symbols-outlined text-xl text-slate-400">air</span>Air Max</button>
+            </nav>
+          </div>
+          <div class="pt-4 border-t border-slate-200">
+            <h3 class="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Filters</h3>
+            <div class="flex flex-col gap-2">
+              <label class="flex items-center gap-2 text-sm cursor-pointer"><input class="af-top-filter rounded accent-[#ec5b13]"
+                  data-top="low" onchange="setAirforceTopFilter()" type="checkbox" /> Low Top</label>
+              <label class="flex items-center gap-2 text-sm cursor-pointer"><input class="af-top-filter rounded accent-[#ec5b13]"
+                  data-top="mid" onchange="setAirforceTopFilter()" type="checkbox" /> Mid Top</label>
+              <label class="flex items-center gap-2 text-sm cursor-pointer"><input class="af-top-filter rounded accent-[#ec5b13]"
+                  data-top="high" onchange="setAirforceTopFilter()" type="checkbox" /> High Top</label>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 bg-background-light">
+        <!-- Hero Banner -->
+        <section class="relative mb-10 overflow-hidden rounded-xl bg-slate-900 text-white">
+          <div class="flex flex-col items-center gap-8 p-8 md:flex-row md:p-12">
+            <div class="z-10 flex-1 space-y-6">
+              <h1 class="text-5xl font-black italic tracking-tighter md:text-7xl">AIR FORCE 1</h1>
+              <p class="max-w-md text-lg text-slate-300 leading-relaxed">Transcending foot coverage since 1982. A
+                cultural icon, redefined.</p>
+              <button
+                class="rounded-xl bg-[#ec5b13] px-8 py-4 text-sm font-bold uppercase tracking-widest text-white hover:opacity-90 transition-all">Shop
+                the Legacy</button>
+            </div>
+            <div class="relative flex-1">
+              <img
+                class="w-full transform transition-transform duration-500 hover:scale-105 drop-shadow-2xl max-w-xs mx-auto"
+                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDyu2HKFg3Dsx8Evl8b00aKFc2wUWFpO-_YX-ZdhDHmDUAvWntwp1HcE6l3_vQaZ1ZM6Ri1HX8_ittxq7w8jWW71PL5q8q3789V2bgDmDVvOhDQMhD73Sxw09QNEC_JPjOLmwVo7mOcAXwtn8dBXlo0G7NIsyqIaRKtQlUictKd3LxQrGlj-L65fbPdbwVNFQ6btpMSGEYgGo4KFIi-yPvDJLpVJUBis6oT7q_W_LLKQ4LI2ovr6UUnv4N8vSJLl-mVNEXrDSNI9QMn"
+                alt="Air Force 1" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Filter Tags -->
+        <div class="mb-8 flex flex-wrap gap-3">
+          <button onclick="setPageFilter('airforce','all')" data-filter="all"
+            class="af-filter fp-active flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold border border-transparent transition-all">All
+            Styles</button>
+          <button onclick="setPageFilter('airforce','white')" data-filter="white"
+            class="af-filter flex items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold hover:bg-slate-200 transition-colors">White</button>
+          <button onclick="setPageFilter('airforce','black')" data-filter="black"
+            class="af-filter flex items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold hover:bg-slate-200 transition-colors">Black</button>
+          <button onclick="setPageFilter('airforce','colorway')" data-filter="colorway"
+            class="af-filter flex items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold hover:bg-slate-200 transition-colors">Colorways</button>
+        </div>
+
+        <div id="airforce-productGrid" class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 mb-12"></div>
+
+        <!-- Newsletter -->
+        <section class="rounded-2xl bg-[#ec5b13] p-8 text-white md:p-12 mb-8">
+          <div class="mx-auto max-w-2xl text-center">
+            <h2 class="text-3xl font-black md:text-4xl italic uppercase">Join the Aura Club</h2>
+            <p class="mt-4 text-lg opacity-90">First access to limited edition drops and member-only rewards.</p>
+            <form class="mt-8 flex flex-col items-center gap-4 sm:flex-row" onsubmit="handleNL(event,'airforce')">
+              <input
+                class="w-full flex-1 rounded-xl border-none bg-white/20 px-6 py-4 placeholder:text-white/60 focus:bg-white/30 focus:ring-2 focus:ring-white"
+                placeholder="Enter your email" type="email" />
+              <button
+                class="w-full rounded-xl bg-white px-8 py-4 text-sm font-bold uppercase tracking-widest text-[#ec5b13] hover:bg-slate-100 sm:w-auto"
+                type="submit">Subscribe</button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div><!-- /page-airforce -->
+
+
+  <!-- ══════════════════════════════════════════
+     PAGE: AIR MAX
+══════════════════════════════════════════ -->
+  <div id="page-airmax" class="page">
+    <div class="flex flex-col md:flex-row min-h-screen">
+
+      <!-- Sidebar -->
+      <aside class="hidden md:flex w-64 flex-col border-r border-slate-200 bg-white p-6 gap-8">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-4">Collections</h3>
+          <ul class="space-y-2">
+            <li><button onclick="showPage('jordans')"
+                class="flex items-center gap-3 w-full p-3 rounded-xl hover:bg-slate-100 transition-colors text-left text-sm font-medium"><span
+                  class="material-symbols-outlined text-slate-500 text-sm">steps</span>Jordans</button></li>
+            <li><button onclick="showPage('airforce')"
+                class="flex items-center gap-3 w-full p-3 rounded-xl hover:bg-slate-100 transition-colors text-left text-sm font-medium"><span
+                  class="material-symbols-outlined text-slate-500 text-sm">sports_basketball</span>Air Force</button>
+            </li>
+            <li><button onclick="showPage('airmax')"
+                class="flex items-center gap-3 w-full p-3 rounded-xl bg-[#ec5b13]/10 text-[#ec5b13] font-bold text-left text-sm"><span
+                  class="material-symbols-outlined text-sm">air</span>Air Max</button></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-4">Shop By</h3>
+          <ul class="space-y-4 px-3">
+            <li class="flex items-center justify-between text-sm cursor-pointer hover:text-[#ec5b13]">
+              <span>Lifestyle</span><span class="material-symbols-outlined text-xs">chevron_right</span></li>
+            <li class="flex items-center justify-between text-sm cursor-pointer hover:text-[#ec5b13]">
+              <span>Running</span><span class="material-symbols-outlined text-xs">chevron_right</span></li>
+            <li class="flex items-center justify-between text-sm cursor-pointer hover:text-[#ec5b13]"><span>Training &
+                Gym</span><span class="material-symbols-outlined text-xs">chevron_right</span></li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <main class="flex-1 overflow-y-auto bg-background-light">
+        <!-- Hero -->
+        <section class="relative bg-slate-100 overflow-hidden">
+          <div class="max-w-7xl mx-auto px-6 py-12 md:py-20 flex flex-col md:flex-row items-center gap-12">
+            <div class="flex-1 space-y-6 text-center md:text-left z-10">
+              <h1 class="text-6xl md:text-8xl font-black tracking-tighter leading-none">AIR MAX</h1>
+              <p class="text-lg md:text-xl text-slate-600 max-w-lg leading-relaxed">Experience the evolution of visible
+                Air. Unmatched comfort meets iconic style in our latest collection designed for the bold.</p>
+              <div class="flex flex-wrap gap-4 justify-center md:justify-start">
+                <button onclick="document.getElementById('airmax-grid').scrollIntoView({behavior:'smooth'})"
+                  class="bg-[#ec5b13] text-white px-8 py-4 rounded-full font-bold text-lg hover:opacity-90 transition-all">Shop
+                  Collection</button>
+              </div>
+            </div>
+            <div class="flex-1 relative">
+              <div class="absolute inset-0 bg-[#ec5b13]/20 blur-3xl rounded-full"></div>
+              <img class="relative z-10 w-full h-auto drop-shadow-2xl"
+                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGcNtEMUURcHXQSBRYiVnTGrLlWhTrmALHmSBXn7a9txFhgpJW_hqloB8kPnGBNUpAOWOBZixqhy-5HHpCgIfvOe3DqmXV1DBcym4EO2AmraShSd3HnLScf5UK2M3MCAM8hlAaRfg9VvTZE6aiQi4Ka9riM1MfFFWMqqfcKa3FkdNsWct5L04D53B62-N9_C07wPOdLgbNEplOLJv36eyyvroQ8EvPgHslBICfs0NpJxuJQfvjTRghL5v7oPnwIJGt3qgiCZ6uanPi"
+                alt="Air Max" />
+            </div>
+          </div>
+          <div
+            class="absolute -bottom-24 -right-24 text-[18rem] font-black text-slate-200/50 select-none pointer-events-none uppercase italic">
+            MAX</div>
+        </section>
+
+        <!-- Filter Pills -->
+        <div class="px-6 md:px-12 py-8 flex gap-3 overflow-x-auto">
+          <button onclick="setPageFilter('airmax','all')" data-filter="all"
+            class="am-filter fp-active bg-[#ec5b13] text-white px-6 py-2 rounded-full text-sm font-semibold whitespace-nowrap">All
+            Models</button>
+          <button onclick="setPageFilter('airmax','mens')" data-filter="mens"
+            class="am-filter bg-white border border-slate-200 px-6 py-2 rounded-full text-sm font-semibold hover:border-[#ec5b13] transition-colors whitespace-nowrap">Men</button>
+          <button onclick="setPageFilter('airmax','womens')" data-filter="womens"
+            class="am-filter bg-white border border-slate-200 px-6 py-2 rounded-full text-sm font-semibold hover:border-[#ec5b13] transition-colors whitespace-nowrap">Women</button>
+          <button onclick="setPageFilter('airmax','am90')" data-filter="am90"
+            class="am-filter bg-white border border-slate-200 px-6 py-2 rounded-full text-sm font-semibold hover:border-[#ec5b13] transition-colors whitespace-nowrap">Air
+            Max 90</button>
+          <button onclick="setPageFilter('airmax','am270')" data-filter="am270"
+            class="am-filter bg-white border border-slate-200 px-6 py-2 rounded-full text-sm font-semibold hover:border-[#ec5b13] transition-colors whitespace-nowrap">Air
+            Max 270</button>
+          <button onclick="setPageFilter('airmax','pulse')" data-filter="pulse"
+            class="am-filter bg-white border border-slate-200 px-6 py-2 rounded-full text-sm font-semibold hover:border-[#ec5b13] transition-colors whitespace-nowrap">Air
+            Max Pulse</button>
+        </div>
+
+        <section id="airmax-grid" class="px-6 md:px-12 pb-24">
+          <div id="airmax-productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+          </div>
+        </section>
+
+        <!-- Footer inside page -->
+        <section class="rounded-2xl bg-[#ec5b13] p-8 text-white md:p-12 mb-8 mx-6 md:mx-12">
+          <div class="mx-auto max-w-2xl text-center">
+            <h2 class="text-3xl font-black md:text-4xl italic uppercase">Join the Aura Club</h2>
+            <p class="mt-4 text-lg opacity-90">First access to limited edition drops and member-only rewards.</p>
+            <form class="mt-8 flex flex-col items-center gap-4 sm:flex-row" onsubmit="handleNL(event,'airmax')">
+              <input
+                class="w-full flex-1 rounded-xl border-none bg-white/20 px-6 py-4 placeholder:text-white/60 focus:bg-white/30 focus:ring-2 focus:ring-white"
+                placeholder="Enter your email" type="email" />
+              <button
+                class="w-full rounded-xl bg-white px-8 py-4 text-sm font-bold uppercase tracking-widest text-[#ec5b13] hover:bg-slate-100 sm:w-auto"
+                type="submit">Subscribe</button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div><!-- /page-airmax -->
+
+
+  <!-- ══════════════════════════════════════════
+     SHARED FOOTER (visible on home page)
+══════════════════════════════════════════ -->
+  <footer id="main-footer" class="bg-white border-t border-slate-200 pt-16 pb-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-12 mb-16">
+        <div class="col-span-2 lg:col-span-2">
+          <div class="flex items-center gap-2 mb-6">
+            <div class="bg-[#ec5b13] p-1.5 rounded-lg"><span
+                class="material-symbols-outlined text-white text-xl">storm</span></div>
+            <h1 class="text-lg font-black tracking-tight">Aura Apparel</h1>
+          </div>
+          <p class="text-slate-500 text-sm max-w-sm mb-6 leading-relaxed">The ultimate destination for premium sneakers.
+            Jordans, Air Force, Air Max — all with KSH prices and M-Pesa checkout.</p>
+        </div>
+        <div>
+          <h4 class="font-bold mb-6 text-sm uppercase tracking-widest">Collections</h4>
+          <ul class="space-y-4 text-sm text-slate-500">
+            <li><button onclick="showPage('jordans')"
+                class="hover:text-[#ec5b13] transition-colors text-left">Jordans</button></li>
+            <li><button onclick="showPage('airforce')" class="hover:text-[#ec5b13] transition-colors text-left">Air
+                Force 1</button></li>
+            <li><button onclick="showPage('airmax')" class="hover:text-[#ec5b13] transition-colors text-left">Air
+                Max</button></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-bold mb-6 text-sm uppercase tracking-widest">Help</h4>
+          <ul class="space-y-4 text-sm text-slate-500">
+            <li><a class="hover:text-[#ec5b13] transition-colors" href="#">Size Guide</a></li>
+            <li><a class="hover:text-[#ec5b13] transition-colors" href="#">Shipping</a></li>
+            <li><a class="hover:text-[#ec5b13] transition-colors" href="#">Returns</a></li>
+            <li><a class="hover:text-[#ec5b13] transition-colors" href="#">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-bold mb-6 text-sm uppercase tracking-widest">Legal</h4>
+          <ul class="space-y-4 text-sm text-slate-500">
+            <li><a class="hover:text-[#ec5b13] transition-colors" href="#">Privacy Policy</a></li>
+            <li><a class="hover:text-[#ec5b13] transition-colors" href="#">Terms of Service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="border-t border-slate-200 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+        <p class="text-xs text-slate-400">© 2024 Aura Apparel. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ══════════════════════════════════════════
+     ALL JAVASCRIPT
+══════════════════════════════════════════ -->
+  <script>
+    // ═══════════════════════════════════════
+    //  ALL PRODUCT DATA
+    // ═══════════════════════════════════════
+    const JORDANS = [
+      { id: 101, name: "Air Jordan 1 Retro High OG", cat: "Men's Shoes", gender: "men", color: "red", badge: "Just In", badgeStyle: "background:#ec5b13;color:#fff", filter: "new", price: 45490, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAlTazWYe0bhT8oKzweRnzNUXDAMSasvHXKEPXr_PbG7Wcq1_xnj_8qfy5r7E16IstH8MBDgyhct0u-824NwrwG-1__l5Y2prtL5kupgxXcpRoNDTWY6x4oVa-vTc-IvnKqHKUUcVroAdaMA49-D6yhaCMugoEkkrZWpmr4dOoVPEr4WWyUM5D4_V_1qhUrC4xkXNPTaANDKH_b_M4l587RtBIawJI-ykEC-UvnpaD9E1bEI9gyZxAUJ0sz-8b69bjEa4nGirx9C53I" },
+      { id: 102, name: "Air Jordan 1 Retro Low OG", cat: "Men's Shoes", gender: "men", color: "black", badge: "Just In", badgeStyle: "background:#ec5b13;color:#fff", filter: "new", price: 38990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCSB2wrGU7nQTVAZdJ386KLI9D2ii1XwfVK21zRANq-xAu2nGdWayfkvi0Fo7PoirD9D-1vGprMd2hpqyKpwGI7cLDGu71tzNFsCfAXhrflaVjCE85r7IMAlfM65FGKxh_00N4zH2dyTyuS7QxHSm7yFG35IVdfIEPuHjYPBm4I-h1f0DcWi1HveFMu2R9M8ixVaVSBpFS19cIk3JLNHvj2aZ9mVtOxhjCzkqW1BdIvUcR0hMpKl2LcmDiYlXiU2uSiXd8ZxBhF_rZ5" },
+      { id: 103, name: "Air Jordan 4 Retro", cat: "Men's Shoes", gender: "men", color: "white", badge: "Bestseller", badgeStyle: "background:#1e293b;color:#fff", filter: "retro", price: 50680, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBAi0OqN52EvI7NKfmjsBE7WPeDQ-54mlQrYQNb9V91mto1icf8ydKlwujR9oxq9fHm5MX5T0eJUriz0B5qHL5BBk0KWKA-IkuNysRq2tw-5tffn5Tc6nE4sTLDIYNX4Ca2725sTGb7J04UmkjiH1pTtIUHxAGOdy5Ro3k2D8z6cEAzB_CmU7hsRqchhn1gmIaKrNvdUdWR4AtbhTiOxxfep4wzCb8G9LxN1PVgYWL7hHkY_nDnduJ9OeKs8kQhF5c9tPYNY1jErxSq" },
+      { id: 104, name: "Air Jordan 3 Retro White Cement", cat: "Men's Shoes", gender: "men", color: "white", badge: null, filter: "retro", price: 48100, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBhClqLS0EQw8KNCYvE4Mzloy9jMLKAGYZzMF97KyNfCsBOrYPicK-s8XIbMD6_lpVokOwVURKnbXdx4K08Fvon4OgQ0OuxOy2qzk7HlkQ2N7mmytuya6yYupix41HMDhvwrksL0iSgz67hF874Q7Y3_BeKw51RfWdiIR9AcSYB39I59t6wkAxftT6KsaBaQfMX2b5tBM9htUJHuEzm95U3pj8BpL-C60eaUhqsRvcK1kh9ZUh7g8KePwQLGhaWQIeubYkTCYsu_bMj" },
+      { id: 105, name: "Air Jordan 11 Retro Cherry", cat: "Men's Shoes", gender: "men", color: "red", badge: null, filter: "retro", price: 54600, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAiC4PNE9Pi0I9JHmiQQS8vzHlxNI8RcvLvnN9_BykLER11fR4PS9NlI-WIDsczaKRfO1C5QAktwZ-sU3AmZWVm_rRy3DrPevLagCA7QPrIOAOsPE2-cNX2AaC33Da11nmSX6ryJO1PlgyHRLmP-jRChnicMhynCUDWomUGIyuaNCNnTx73iCqzmRfk-N3e1J5HGokXK0JxV5dRPkWNNIECQpVV_1tQkaSOjTxY2Jq5XnAOYslTLiLDZzcTNgGKITWNYLAAGbAcdsTS" },
+      { id: 106, name: "Air Jordan 6 Retro Infrared", cat: "Men's Shoes", gender: "men", color: "black", badge: null, filter: "retro", price: 51990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB_WT1RfhgU8O09LIASyNcUHn_uqP7I3KitNk1AZBRfJMHQZndO2Hv_-LwhuUFrjQK-4_cigJal7k-2cpgSM93D54v96Ucrrg4NY0iFlu-oHaTren2enxENhvucecRW6961zY06nfUz25LwTKPfelfDeORngC0plvVULfXklh_4-H_zKoH4M-BbJ3eBjiqiUC9__HQUIeHBIonOuo900rX-IC-LqyDlm7vayjizulFd1gg4ec0Fw9a9wE3USX3HuT-8clmIuIJLQC_Y" },
+      { id: 107, name: "Jordan Tatum 2", cat: "Performance Basketball", gender: "men", color: "blue", badge: "New", badgeStyle: "background:#ec5b13;color:#fff", filter: "performance", price: 32990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBfq2TZJXH0VrJBQEEuTD0eyb0kpEL2Ccm9RwwLCgPvsi6VCayzRcnVT_Sq8UmcHgDME-aCQ7Q5dw3AtpzBqZ2aRIsU9cYQKFM-QSFVm72WSZbhMDB4F1Xccll6eVEEzv-SsJfT5YOLsXp8DIKsXmY-rmHTcxGE4SkL67V9q3sv1zqV8jgY-OONbEiJ3po-GkT_phY19nMEdfXzLaTybfTRUYe2YokkwA7T87omqRttnkMrNHbf-i0P5j1Oq7XA6vHEdMgKPC-w83w9" },
+      { id: 108, name: "Jordan Luka 3", cat: "Performance Basketball", gender: "men", color: "grey", badge: "New", badgeStyle: "background:#ec5b13;color:#fff", filter: "performance", price: 34200, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuApeMt-cviFb_A5EY5j1ijKaGjtWcyI7NfRpj16G6gJKWKKlLi3XuYSS8X7lpIrnnaQvQ0iKQhxGDfcwCRQIlqC5g66owlKO9LGTMmv7u8_GCouxUqUi5VO9AqJGDlr-x0qw6mpoh_0mNspSbi9yVN9J-XYneN1z13fWYvUKevUgC_u4lRvLNqyuI_E7KYcK8UF2sae3ebojd-kvC_LwWrVN8nazhKg5UlMGXycDk1cTxXap5cJ16OREDPf5bWrg8m3LY1TPA-3gqVI" },
+      { id: 109, name: "Jordan One Take 5", cat: "Performance Basketball", gender: "men", color: "black", badge: null, filter: "performance", price: 24990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCTLYg_12vclM7iFQLONLqNcvWsthRTsmEdXzJbHrUO7nNMrXt5CPcrZ-hTTPCXk2xbBodJXaoDHMqlJ5zOQx4-lqKw3iYut1gkePEDv2sHe8XPh-BLk9jLkEBnVpUvy3xEjoPn75pXQ9jTVGMq6Gz-bOoU0GTuwhsri9eNxb616ntg01pYfCDrLaDrzg-GhoNN3fZxF3TSYpRGyHTw_aEno-_wLj9xlVq1Zane0ng8vIvTjAQ-FBAQTVOPtOlC48blRxgp7Md2Z6_E" },
+      { id: 110, name: "Air Jordan XXXVIII Low", cat: "Performance Basketball", gender: "men", color: "white", badge: null, filter: "performance", price: 41990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCS7FFS0ZOoav_NRkqem1vYZ75UZO9gFajOH7GWGTLDIL3I8eKGBOhahnAN91DZhuh1L76AO6zvtOln0OTSWEe75NZxI_w0DQ7Y2b_NP0SYM2ryrFWXcgYi8-vwKlqauF2uo0mw2LRaf5itbP8_HnTRLiDdgFdeV33Efc7xOlKXfIRd-4IjT9bN-odCAF1XtEVzJN04MLVVLpCqtTYcnhse5CxyT23OYXujpVkQ78MV6y97vEX82ZsUYvdi8uhQOTosBsAXzHhQE11c" },
+      { id: 111, name: "Air Jordan 1 Mid SE", cat: "Women's Shoes", gender: "women", color: "red", badge: "New", badgeStyle: "background:#ec5b13;color:#fff", filter: "new", price: 30990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB5mXe0iJ3zO1ihY6U586fanZ9vjpoKYgfJIUS6WvhQUbz1fljPF3seyrurFdsQF3Z-V09NorDYtui27iY48s-7FaLdUX04bM6XPVyNu8imAXnK_DMfKAmovZwhNpVYekzVFx2K7jwUqazm6-M1_U0eQRc3IS2HlXogYorRDyncPYRFCnR1SuaCV2BbbTUdMnR6HMgJ0I1JV1c0aCXavz_qub3zqsr4hBEPFd5_ZhR3nUKBnXrWeQsOKbn4UTRKumdzmLSXT3Xq-CtJ" },
+      { id: 112, name: "Air Jordan 1 Low SE", cat: "Women's Shoes", gender: "women", color: "white", badge: null, filter: "new", price: 27990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB-3yTNdIuYnfC5-95GKdA0CEI7q1TOqawuRmBv-8Eiwq8hSSYdijxWm9K38WNobN-sScricUfrKPhm-3dnqa2Hhkq2VTOL9BRAaJBbDGFpxG-bj0A504CRHe3GU34m0wTVIykdQQQb5I18vmY3bZpJoRh8MzB8DkWxhK6ZiYO_lOzqrhiU-t59_J9uZacuQ0A5i0xjGHu4PsswoiBuvtmBG_7fOJoYjSm5KzHhsH6z3GlaHVStGq9pFyJIuJbNlH3nh9iwlZSZXmSt" },
+      { id: 113, name: "Air Jordan 5 Retro", cat: "Women's Shoes", gender: "women", color: "grey", badge: null, filter: "retro", price: 39990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDnR-UL7ngzAVpGl3yE6qVv3MOhiiSVehyVaX539zI0zPPgyLElVoTsMU8jVtbPQ5eipyg41iO2ZwuyFDUJihzcc3GMzlGj1IS6aWirPYNJ4IO6HNAe3lLsIiI1XS6IVEWswqvAoQXCaqep1H9tky46NcuQRku_q2dhVKxiH7QczcxUj_RwBCDG2l6kPsD4CX2NN8n4P8uE-M9JCTXul8MVZ-MemLHlDnUk0ubg7hQDxzENjI0gfkVTWEj-5aM_EkAxLB8mbcXf4rmq" },
+      { id: 114, name: "Air Jordan 12 Retro", cat: "Women's Shoes", gender: "women", color: "black", badge: null, filter: "retro", price: 42600, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDBT0KNwTsVky6x_N2nnxJUHPClqQQSE4Q2HO35-cu59S21BK3WRDGyPdWa-rOSPJXJ0-TrmtfnJ56KeTNq-5Cf1FvltLjCNZEUra93TZp3nS89sWg-o1Dyvg_WTSvDL39fBgmM3zZKzliyfI6NtXxUJmrpnP9oFmtp404r-SzwduFYJlji1UxX_6sTqvKDKR67X02aSPotpZ9SRVv9XWtsz51p57zLn1P6huBcycaV6p_Ryr0lp65pWSmo-q4WnFmBUwaWDVreAoDs" },
+      { id: 115, name: "Air Jordan 13 Retro", cat: "Women's Shoes", gender: "women", color: "blue", badge: null, filter: "retro", price: 43850, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDL8WpKhA-ph6kxIuKkLBTbdkACPYaq7Wv7mAgcxdBZBFB0C82OsbXnmupDBP_HP5PPfbbNm1b50OQnqvLbwHWwz0DPpbY-GZFV1ER5CGsVtJJlqL2A2Yb1p9OcG18-714GsQA9hgc9cYHQ_AGyNtFpekIdVqr107FHNIr3H1_7HaR2NTcHfOZ3BKloGVC99_YaBBm4tWyAzTkk_I6_8lRYM91ypz9ofdiBBNG9hSd-XsAn9JSeJ5M2OKm5ZOZMOL_Bx_L0D85gGRb9" },
+      { id: 116, name: "Jordan Heir Series", cat: "Women's Performance", gender: "women", color: "white", badge: "New", badgeStyle: "background:#ec5b13;color:#fff", filter: "new", price: 28900, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB_PmHX5fbNoZjcj2j9iosBS_e6yy3-WaMhrLMP1Zt0C5RH-OKmeZmovOJHPrV5m71IPVaeYTyQvHdWry1QwmbURIy8rYNuEO8zt4atgMX3w1MQTlWD0H9-6GJRxxfQMebhtMx9ThsRi3bVXbzilnfaoD3VnTNoYtJSl_Z6GMwAUf4RwPTcLS1vR7ehiTpIsTCcNi8_P2rPU0moH0leQig5WVI3LSLNrPHC4Y62HL-MDLkQCnLNKYkvQ-XqC8k7zHM8H6lR1qbcwdh8" },
+      { id: 117, name: "Jordan Max Aura 6", cat: "Unisex Shoes", gender: "unisex", color: "black", badge: null, filter: "performance", price: 26490, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuA452RZrizluPCUa6PnYqk8Y_LP4kiV3IfffOLfN6jxbxC5Sn7dt-ETE31kUm1pUPLR5i4KA77GdGC_-Djh-8CAVZ1rvo9EWjgRkfC0POVNo0SuuZXJJvQG7PLFRIQlTJr4ORQWNCU4e1z9LChKGFCCukrESufhzIpBcpz--Ptk8zE_tm5mfzX-2RFsUIGQxIgXAMrOToLh3NUTYbxnk5HSwXCmnP37K4rkS759oClsSww9_Cg_e7_GNGFrAVDNP1-ND-ET_z6sEAht" },
+      { id: 118, name: "Jordan Stadium 90", cat: "Unisex Shoes", gender: "unisex", color: "white", badge: null, filter: "new", price: 29990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB3LxzrpyLJaZLn7fV-LF4909Wbyx1_5z698unwZw1noCDQ1pukIu-GBmwjEdptC1NH2dLwp-ytgpqsmFnuIkCGo9JNUu7oPsU5QoTrqgeRKGGNfWQRffrbuYPM1lrCR1F2uIDq49TAaHZJLMatpbJlKODmiAq3el9Vc6JlCs3Ny-UbdcRRAbLOM2hm21I-r3WaL1maznto5yMosHb7UrvdM-nAY3fnShwsIoudTphzrMkcGgGcBgs3bdVl5p1JCy1w0Mr7HDO6paYJ" },
+      { id: 119, name: "Jordan Spizike Low", cat: "Unisex Shoes", gender: "unisex", color: "red", badge: null, filter: "retro", price: 35190, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB-xKceym1tgNdbhT3XInNym621RnxVg7uZwfU2ddLRjX3MLRMm2EQQki2BuZHuzA8vbk_afq3U8bWyeoTWUUbmUmQ57OIWatOiKvglTVUQyYQGdNkvCP4KqYLCvg43I4SslRX73evjZJRKZXy9WVXl_AZquVbPEG0LsLFH3-OG52vChKhpUFA6hys47f2EDVymYYHCzZJYmz_Hm3mAxazn6W8OwVfnv3Sgtf_Y3snkIdlgLLz_6I7VuhB7gNGypDyN9v8U7vzPH9Gl" },
+      { id: 120, name: "Jordan Legacy 312 Low", cat: "Unisex Shoes", gender: "unisex", color: "blue", badge: null, filter: "retro", price: 33690, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBcFHIDSwTyPxjDfMiieUpkqKVsO22XBvCcLPxDerZPDtfy3oaFP3KgoLrElIT8ZO94ikp9tIXSGf0OTb9dIsNhwPrBSEcka8C8-u47CcQZkRQRNTX_fPg_NrrOZf87X5Fm9CZW6k7kQZad2uXV7siqOgj4Z0WiQyYwoBECTTJN5vp1J0ZuAHiKxY2QhZ00Aygd2g5MpSuAgQLP0ciw8y0ONT0E8BYWg7iJSsfAlN-X_aBFI4lGZgcDP6z3I7hsFTB2Yahko8LNqd_j" },
+      { id: 121, name: "Air Jordan 1 Mid", cat: "Men's Shoes", gender: "men", color: "grey", badge: null, filter: "new", price: 28890, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAlTazWYe0bhT8oKzweRnzNUXDAMSasvHXKEPXr_PbG7Wcq1_xnj_8qfy5r7E16IstH8MBDgyhct0u-824NwrwG-1__l5Y2prtL5kupgxXcpRoNDTWY6x4oVa-vTc-IvnKqHKUUcVroAdaMA49-D6yhaCMugoEkkrZWpmr4dOoVPEr4WWyUM5D4_V_1qhUrC4xkXNPTaANDKH_b_M4l587RtBIawJI-ykEC-UvnpaD9E1bEI9gyZxAUJ0sz-8b69bjEa4nGirx9C53I" },
+      { id: 122, name: "Air Jordan 2 Retro", cat: "Men's Shoes", gender: "men", color: "white", badge: null, filter: "retro", price: 36490, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCSB2wrGU7nQTVAZdJ386KLI9D2ii1XwfVK21zRANq-xAu2nGdWayfkvi0Fo7PoirD9D-1vGprMd2hpqyKpwGI7cLDGu71tzNFsCfAXhrflaVjCE85r7IMAlfM65FGKxh_00N4zH2dyTyuS7QxHSm7yFG35IVdfIEPuHjYPBm4I-h1f0DcWi1HveFMu2R9M8ixVaVSBpFS19cIk3JLNHvj2aZ9mVtOxhjCzkqW1BdIvUcR0hMpKl2LcmDiYlXiU2uSiXd8ZxBhF_rZ5" },
+      { id: 123, name: "Air Jordan 7 Retro", cat: "Men's Shoes", gender: "men", color: "blue", badge: null, filter: "retro", price: 44790, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBAi0OqN52EvI7NKfmjsBE7WPeDQ-54mlQrYQNb9V91mto1icf8ydKlwujR9oxq9fHm5MX5T0eJUriz0B5qHL5BBk0KWKA-IkuNysRq2tw-5tffn5Tc6nE4sTLDIYNX4Ca2725sTGb7J04UmkjiH1pTtIUHxAGOdy5Ro3k2D8z6cEAzB_CmU7hsRqchhn1gmIaKrNvdUdWR4AtbhTiOxxfep4wzCb8G9LxN1PVgYWL7hHkY_nDnduJ9OeKs8kQhF5c9tPYNY1jErxSq" },
+      { id: 124, name: "Air Jordan 8 Retro", cat: "Men's Shoes", gender: "men", color: "black", badge: null, filter: "retro", price: 43190, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBhClqLS0EQw8KNCYvE4Mzloy9jMLKAGYZzMF97KyNfCsBOrYPicK-s8XIbMD6_lpVokOwVURKnbXdx4K08Fvon4OgQ0OuxOy2qzk7HlkQ2N7mmytuya6yYupix41HMDhvwrksL0iSgz67hF874Q7Y3_BeKw51RfWdiIR9AcSYB39I59t6wkAxftT6KsaBaQfMX2b5tBM9htUJHuEzm95U3pj8BpL-C60eaUhqsRvcK1kh9ZUh7g8KePwQLGhaWQIeubYkTCYsu_bMj" },
+      { id: 125, name: "Air Jordan 14 Retro", cat: "Men's Shoes", gender: "men", color: "red", badge: null, filter: "retro", price: 45990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAiC4PNE9Pi0I9JHmiQQS8vzHlxNI8RcvLvnN9_BykLER11fR4PS9NlI-WIDsczaKRfO1C5QAktwZ-sU3AmZWVm_rRy3DrPevLagCA7QPrIOAOsPE2-cNX2AaC33Da11nmSX6ryJO1PlgyHRLmP-jRChnicMhynCUDWomUGIyuaNCNnTx73iCqzmRfk-N3e1J5HGokXK0JxV5dRPkWNNIECQpVV_1tQkaSOjTxY2Jq5XnAOYslTLiLDZzcTNgGKITWNYLAAGbAcdsTS" },
+      { id: 126, name: "Jordan Why Not.7", cat: "Performance Basketball", gender: "men", color: "blue", badge: null, filter: "performance", price: 30490, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB_WT1RfhgU8O09LIASyNcUHn_uqP7I3KitNk1AZBRfJMHQZndO2Hv_-LwhuUFrjQK-4_cigJal7k-2cpgSM93D54v96Ucrrg4NY0iFlu-oHaTren2enxENhvucecRW6961zY06nfUz25LwTKPfelfDeORngC0plvVULfXklh_4-H_zKoH4M-BbJ3eBjiqiUC9__HQUIeHBIonOuo900rX-IC-LqyDlm7vayjizulFd1gg4ec0Fw9a9wE3USX3HuT-8clmIuIJLQC_Y" },
+      { id: 127, name: "Jordan Zion 4", cat: "Performance Basketball", gender: "men", color: "black", badge: "New", badgeStyle: "background:#ec5b13;color:#fff", filter: "new", price: 33490, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBfq2TZJXH0VrJBQEEuTD0eyb0kpEL2Ccm9RwwLCgPvsi6VCayzRcnVT_Sq8UmcHgDME-aCQ7Q5dw3AtpzBqZ2aRIsU9cYQKFM-QSFVm72WSZbhMDB4F1Xccll6eVEEzv-SsJfT5YOLsXp8DIKsXmY-rmHTcxGE4SkL67V9q3sv1zqV8jgY-OONbEiJ3po-GkT_phY19nMEdfXzLaTybfTRUYe2YokkwA7T87omqRttnkMrNHbf-i0P5j1Oq7XA6vHEdMgKPC-w83w9" },
+      { id: 128, name: "Jordan Flight Court", cat: "Unisex Shoes", gender: "unisex", color: "grey", badge: null, filter: "new", price: 21990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuApeMt-cviFb_A5EY5j1ijKaGjtWcyI7NfRpj16G6gJKWKKlLi3XuYSS8X7lpIrnnaQvQ0iKQhxGDfcwCRQIlqC5g66owlKO9LGTMmv7u8_GCouxUqUi5VO9AqJGDlr-x0qw6mpoh_0mNspSbi9yVN9J-XYneN1z13fWYvUKevUgC_u4lRvLNqyuI_E7KYcK8UF2sae3ebojd-kvC_LwWrVN8nazhKg5UlMGXycDk1cTxXap5cJ16OREDPf5bWrg8m3LY1TPA-3gqVI" },
+      { id: 129, name: "Jordan Series ES", cat: "Unisex Shoes", gender: "unisex", color: "white", badge: null, filter: "new", price: 19990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCTLYg_12vclM7iFQLONLqNcvWsthRTsmEdXzJbHrUO7nNMrXt5CPcrZ-hTTPCXk2xbBodJXaoDHMqlJ5zOQx4-lqKw3iYut1gkePEDv2sHe8XPh-BLk9jLkEBnVpUvy3xEjoPn75pXQ9jTVGMq6Gz-bOoU0GTuwhsri9eNxb616ntg01pYfCDrLaDrzg-GhoNN3fZxF3TSYpRGyHTw_aEno-_wLj9xlVq1Zane0ng8vIvTjAQ-FBAQTVOPtOlC48blRxgp7Md2Z6_E" },
+      { id: 130, name: "Jordan Stay Loyal 4", cat: "Unisex Shoes", gender: "unisex", color: "black", badge: null, filter: "performance", price: 23750, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCS7FFS0ZOoav_NRkqem1vYZ75UZO9gFajOH7GWGTLDIL3I8eKGBOhahnAN91DZhuh1L76AO6zvtOln0OTSWEe75NZxI_w0DQ7Y2b_NP0SYM2ryrFWXcgYi8-vwKlqauF2uo0mw2LRaf5itbP8_HnTRLiDdgFdeV33Efc7xOlKXfIRd-4IjT9bN-odCAF1XtEVzJN04MLVVLpCqtTYcnhse5CxyT23OYXujpVkQ78MV6y97vEX82ZsUYvdi8uhQOTosBsAXzHhQE11c" },
+      { id: 131, name: "Jordan MVP 678", cat: "Men's Shoes", gender: "men", color: "red", badge: null, filter: "new", price: 33990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB5mXe0iJ3zO1ihY6U586fanZ9vjpoKYgfJIUS6WvhQUbz1fljPF3seyrurFdsQF3Z-V09NorDYtui27iY48s-7FaLdUX04bM6XPVyNu8imAXnK_DMfKAmovZwhNpVYekzVFx2K7jwUqazm6-M1_U0eQRc3IS2HlXogYorRDyncPYRFCnR1SuaCV2BbbTUdMnR6HMgJ0I1JV1c0aCXavz_qub3zqsr4hBEPFd5_ZhR3nUKBnXrWeQsOKbn4UTRKumdzmLSXT3Xq-CtJ" },
+      { id: 132, name: "Jordan 1 Low SE Craft", cat: "Women's Shoes", gender: "women", color: "grey", badge: "New", badgeStyle: "background:#ec5b13;color:#fff", filter: "new", price: 29490, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB-3yTNdIuYnfC5-95GKdA0CEI7q1TOqawuRmBv-8Eiwq8hSSYdijxWm9K38WNobN-sScricUfrKPhm-3dnqa2Hhkq2VTOL9BRAaJBbDGFpxG-bj0A504CRHe3GU34m0wTVIykdQQQb5I18vmY3bZpJoRh8MzB8DkWxhK6ZiYO_lOzqrhiU-t59_J9uZacuQ0A5i0xjGHu4PsswoiBuvtmBG_7fOJoYjSm5KzHhsH6z3GlaHVStGq9pFyJIuJbNlH3nh9iwlZSZXmSt" },
+    ];
+
+    const AIRFORCE = [
+      { id: 201, name: "Nike Air Force 1 '07", cat: "Men's Shoes • White", top: "low", label: "Best Seller", labelColor: "#ec5b13", filter: "white", price: 29890, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBfq2TZJXH0VrJBQEEuTD0eyb0kpEL2Ccm9RwwLCgPvsi6VCayzRcnVT_Sq8UmcHgDME-aCQ7Q5dw3AtpzBqZ2aRIsU9cYQKFM-QSFVm72WSZbhMDB4F1Xccll6eVEEzv-SsJfT5YOLsXp8DIKsXmY-rmHTcxGE4SkL67V9q3sv1zqV8jgY-OONbEiJ3po-GkT_phY19nMEdfXzLaTybfTRUYe2YokkwA7T87omqRttnkMrNHbf-i0P5j1Oq7XA6vHEdMgKPC-w83w9" },
+      { id: 202, name: "Nike Air Force 1 Mid '07", cat: "Men's Shoes • Black/White", top: "mid", label: "New Arrival", labelColor: "#94a3b8", filter: "black", price: 32490, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuApeMt-cviFb_A5EY5j1ijKaGjtWcyI7NfRpj16G6gJKWKKlLi3XuYSS8X7lpIrnnaQvQ0iKQhxGDfcwCRQIlqC5g66owlKO9LGTMmv7u8_GCouxUqUi5VO9AqJGDlr-x0qw6mpoh_0mNspSbi9yVN9J-XYneN1z13fWYvUKevUgC_u4lRvLNqyuI_E7KYcK8UF2sae3ebojd-kvC_LwWrVN8nazhKg5UlMGXycDk1cTxXap5cJ16OREDPf5bWrg8m3LY1TPA-3gqVI" },
+      { id: 203, name: "Nike Air Force 1 Shadow", cat: "Women's Shoes • Multi-color", top: "low", label: "Trending", labelColor: "#ec5b13", filter: "colorway", price: 31190, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCTLYg_12vclM7iFQLONLqNcvWsthRTsmEdXzJbHrUO7nNMrXt5CPcrZ-hTTPCXk2xbBodJXaoDHMqlJ5zOQx4-lqKw3iYut1gkePEDv2sHe8XPh-BLk9jLkEBnVpUvy3xEjoPn75pXQ9jTVGMq6Gz-bOoU0GTuwhsri9eNxb616ntg01pYfCDrLaDrzg-GhoNN3fZxF3TSYpRGyHTw_aEno-_wLj9xlVq1Zane0ng8vIvTjAQ-FBAQTVOPtOlC48blRxgp7Md2Z6_E" },
+      { id: 204, name: "Nike Air Force 1 '07 LV8", cat: "Men's Shoes • University Red", top: "low", label: "Premium", labelColor: "#94a3b8", filter: "colorway", price: 33790, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCS7FFS0ZOoav_NRkqem1vYZ75UZO9gFajOH7GWGTLDIL3I8eKGBOhahnAN91DZhuh1L76AO6zvtOln0OTSWEe75NZxI_w0DQ7Y2b_NP0SYM2ryrFWXcgYi8-vwKlqauF2uo0mw2LRaf5itbP8_HnTRLiDdgFdeV33Efc7xOlKXfIRd-4IjT9bN-odCAF1XtEVzJN04MLVVLpCqtTYcnhse5CxyT23OYXujpVkQ78MV6y97vEX82ZsUYvdi8uhQOTosBsAXzHhQE11c" },
+      { id: 205, name: "Nike Air Force 1 High '07", cat: "Men's Shoes • Triple Black", top: "high", label: "Classic", labelColor: "#94a3b8", filter: "black", price: 35090, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB5mXe0iJ3zO1ihY6U586fanZ9vjpoKYgfJIUS6WvhQUbz1fljPF3seyrurFdsQF3Z-V09NorDYtui27iY48s-7FaLdUX04bM6XPVyNu8imAXnK_DMfKAmovZwhNpVYekzVFx2K7jwUqazm6-M1_U0eQRc3IS2HlXogYorRDyncPYRFCnR1SuaCV2BbbTUdMnR6HMgJ0I1JV1c0aCXavz_qub3zqsr4hBEPFd5_ZhR3nUKBnXrWeQsOKbn4UTRKumdzmLSXT3Xq-CtJ" },
+      { id: 206, name: "Nike Air Force 1 React", cat: "Men's Shoes • Grey/Gold", top: "low", label: "Performance", labelColor: "#ec5b13", filter: "colorway", price: 37590, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB-3yTNdIuYnfC5-95GKdA0CEI7q1TOqawuRmBv-8Eiwq8hSSYdijxWm9K38WNobN-sScricUfrKPhm-3dnqa2Hhkq2VTOL9BRAaJBbDGFpxG-bj0A504CRHe3GU34m0wTVIykdQQQb5I18vmY3bZpJoRh8MzB8DkWxhK6ZiYO_lOzqrhiU-t59_J9uZacuQ0A5i0xjGHu4PsswoiBuvtmBG_7fOJoYjSm5KzHhsH6z3GlaHVStGq9pFyJIuJbNlH3nh9iwlZSZXmSt" },
+      { id: 207, name: "Nike Air Force 1 '07 Next Nature", cat: "Women's Shoes • White", top: "low", label: "Sustainable", labelColor: "#94a3b8", filter: "white", price: 30290, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDnR-UL7ngzAVpGl3yE6qVv3MOhiiSVehyVaX539zI0zPPgyLElVoTsMU8jVtbPQ5eipyg41iO2ZwuyFDUJihzcc3GMzlGj1IS6aWirPYNJ4IO6HNAe3lLsIiI1XS6IVEWswqvAoQXCaqep1H9tky46NcuQRku_q2dhVKxiH7QczcxUj_RwBCDG2l6kPsD4CX2NN8n4P8uE-M9JCTXul8MVZ-MemLHlDnUk0ubg7hQDxzENjI0gfkVTWEj-5aM_EkAxLB8mbcXf4rmq" },
+      { id: 208, name: "Nike Air Force 1 Mid Utility", cat: "Men's Shoes • Utility Black", top: "mid", label: "Street", labelColor: "#94a3b8", filter: "black", price: 34690, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDBT0KNwTsVky6x_N2nnxJUHPClqQQSE4Q2HO35-cu59S21BK3WRDGyPdWa-rOSPJXJ0-TrmtfnJ56KeTNq-5Cf1FvltLjCNZEUra93TZp3nS89sWg-o1Dyvg_WTSvDL39fBgmM3zZKzliyfI6NtXxUJmrpnP9oFmtp404r-SzwduFYJlji1UxX_6sTqvKDKR67X02aSPotpZ9SRVv9XWtsz51p57zLn1P6huBcycaV6p_Ryr0lp65pWSmo-q4WnFmBUwaWDVreAoDs" },
+      { id: 209, name: "Nike Air Force 1 Fontanka", cat: "Women's Shoes • Summit White", top: "low", label: "New", labelColor: "#ec5b13", filter: "white", price: 31890, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDL8WpKhA-ph6kxIuKkLBTbdkACPYaq7Wv7mAgcxdBZBFB0C82OsbXnmupDBP_HP5PPfbbNm1b50OQnqvLbwHWwz0DPpbY-GZFV1ER5CGsVtJJlqL2A2Yb1p9OcG18-714GsQA9hgc9cYHQ_AGyNtFpekIdVqr107FHNIr3H1_7HaR2NTcHfOZ3BKloGVC99_YaBBm4tWyAzTkk_I6_8lRYM91ypz9ofdiBBNG9hSd-XsAn9JSeJ5M2OKm5ZOZMOL_Bx_L0D85gGRb9" },
+      { id: 210, name: "Nike Air Force 1 High Utility 2.0", cat: "Women's Shoes • Black", top: "high", label: "Winter Ready", labelColor: "#94a3b8", filter: "black", price: 38990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB_PmHX5fbNoZjcj2j9iosBS_e6yy3-WaMhrLMP1Zt0C5RH-OKmeZmovOJHPrV5m71IPVaeYTyQvHdWry1QwmbURIy8rYNuEO8zt4atgMX3w1MQTlWD0H9-6GJRxxfQMebhtMx9ThsRi3bVXbzilnfaoD3VnTNoYtJSl_Z6GMwAUf4RwPTcLS1vR7ehiTpIsTCcNi8_P2rPU0moH0leQig5WVI3LSLNrPHC4Y62HL-MDLkQCnLNKYkvQ-XqC8k7zHM8H6lR1qbcwdh8" },
+      { id: 211, name: "Nike Air Force 1 Wild", cat: "Women's Shoes • Sanddrift", top: "low", label: "Trail Inspired", labelColor: "#ec5b13", filter: "colorway", price: 33290, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuA452RZrizluPCUa6PnYqk8Y_LP4kiV3IfffOLfN6jxbxC5Sn7dt-ETE31kUm1pUPLR5i4KA77GdGC_-Djh-8CAVZ1rvo9EWjgRkfC0POVNo0SuuZXJJvQG7PLFRIQlTJr4ORQWNCU4e1z9LChKGFCCukrESufhzIpBcpz--Ptk8zE_tm5mfzX-2RFsUIGQxIgXAMrOToLh3NUTYbxnk5HSwXCmnP37K4rkS759oClsSww9_Cg_e7_GNGFrAVDNP1-ND-ET_z6sEAht" },
+      { id: 212, name: "Nike Air Force 1 Mid QS", cat: "Unisex Shoes • Color Pop", top: "mid", label: "Limited", labelColor: "#ec5b13", filter: "colorway", price: 35990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB3LxzrpyLJaZLn7fV-LF4909Wbyx1_5z698unwZw1noCDQ1pukIu-GBmwjEdptC1NH2dLwp-ytgpqsmFnuIkCGo9JNUu7oPsU5QoTrqgeRKGGNfWQRffrbuYPM1lrCR1F2uIDq49TAaHZJLMatpbJlKODmiAq3el9Vc6JlCs3Ny-UbdcRRAbLOM2hm21I-r3WaL1maznto5yMosHb7UrvdM-nAY3fnShwsIoudTphzrMkcGgGcBgs3bdVl5p1JCy1w0Mr7HDO6paYJ" },
+      { id: 213, name: "Nike Air Force 1 Low Canvas", cat: "Men's Shoes • Sail", top: "low", label: "Classic", labelColor: "#94a3b8", filter: "white", price: 28790, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB-xKceym1tgNdbhT3XInNym621RnxVg7uZwfU2ddLRjX3MLRMm2EQQki2BuZHuzA8vbk_afq3U8bWyeoTWUUbmUmQ57OIWatOiKvglTVUQyYQGdNkvCP4KqYLCvg43I4SslRX73evjZJRKZXy9WVXl_AZquVbPEG0LsLFH3-OG52vChKhpUFA6hys47f2EDVymYYHCzZJYmz_Hm3mAxazn6W8OwVfnv3Sgtf_Y3snkIdlgLLz_6I7VuhB7gNGypDyN9v8U7vzPH9Gl" },
+      { id: 214, name: "Nike Air Force 1 High Sculpt", cat: "Women's Shoes • Triple White", top: "high", label: "Premium", labelColor: "#94a3b8", filter: "white", price: 34190, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBcFHIDSwTyPxjDfMiieUpkqKVsO22XBvCcLPxDerZPDtfy3oaFP3KgoLrElIT8ZO94ikp9tIXSGf0OTb9dIsNhwPrBSEcka8C8-u47CcQZkRQRNTX_fPg_NrrOZf87X5Fm9CZW6k7kQZad2uXV7siqOgj4Z0WiQyYwoBECTTJN5vp1J0ZuAHiKxY2QhZ00Aygd2g5MpSuAgQLP0ciw8y0ONT0E8BYWg7iJSsfAlN-X_aBFI4lGZgcDP6z3I7hsFTB2Yahko8LNqd_j" },
+      { id: 215, name: "Nike Air Force 1 Luxe", cat: "Men's Shoes • Black Gum", top: "low", label: "Luxe", labelColor: "#ec5b13", filter: "black", price: 36690, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBfq2TZJXH0VrJBQEEuTD0eyb0kpEL2Ccm9RwwLCgPvsi6VCayzRcnVT_Sq8UmcHgDME-aCQ7Q5dw3AtpzBqZ2aRIsU9cYQKFM-QSFVm72WSZbhMDB4F1Xccll6eVEEzv-SsJfT5YOLsXp8DIKsXmY-rmHTcxGE4SkL67V9q3sv1zqV8jgY-OONbEiJ3po-GkT_phY19nMEdfXzLaTybfTRUYe2YokkwA7T87omqRttnkMrNHbf-i0P5j1Oq7XA6vHEdMgKPC-w83w9" },
+      { id: 216, name: "Nike Air Force 1 Mid Craft", cat: "Men's Shoes • Grey", top: "mid", label: "Crafted", labelColor: "#94a3b8", filter: "colorway", price: 33390, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuApeMt-cviFb_A5EY5j1ijKaGjtWcyI7NfRpj16G6gJKWKKlLi3XuYSS8X7lpIrnnaQvQ0iKQhxGDfcwCRQIlqC5g66owlKO9LGTMmv7u8_GCouxUqUi5VO9AqJGDlr-x0qw6mpoh_0mNspSbi9yVN9J-XYneN1z13fWYvUKevUgC_u4lRvLNqyuI_E7KYcK8UF2sae3ebojd-kvC_LwWrVN8nazhKg5UlMGXycDk1cTxXap5cJ16OREDPf5bWrg8m3LY1TPA-3gqVI" },
+      { id: 217, name: "Nike Air Force 1 PLT.AF.ORM", cat: "Women's Shoes • White/Orange", top: "low", label: "Stacked", labelColor: "#ec5b13", filter: "colorway", price: 31990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCTLYg_12vclM7iFQLONLqNcvWsthRTsmEdXzJbHrUO7nNMrXt5CPcrZ-hTTPCXk2xbBodJXaoDHMqlJ5zOQx4-lqKw3iYut1gkePEDv2sHe8XPh-BLk9jLkEBnVpUvy3xEjoPn75pXQ9jTVGMq6Gz-bOoU0GTuwhsri9eNxb616ntg01pYfCDrLaDrzg-GhoNN3fZxF3TSYpRGyHTw_aEno-_wLj9xlVq1Zane0ng8vIvTjAQ-FBAQTVOPtOlC48blRxgp7Md2Z6_E" },
+      { id: 218, name: "Nike Air Force 1 High EMB", cat: "Men's Shoes • Black/Red", top: "high", label: "Basketball DNA", labelColor: "#94a3b8", filter: "black", price: 35890, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCS7FFS0ZOoav_NRkqem1vYZ75UZO9gFajOH7GWGTLDIL3I8eKGBOhahnAN91DZhuh1L76AO6zvtOln0OTSWEe75NZxI_w0DQ7Y2b_NP0SYM2ryrFWXcgYi8-vwKlqauF2uo0mw2LRaf5itbP8_HnTRLiDdgFdeV33Efc7xOlKXfIRd-4IjT9bN-odCAF1XtEVzJN04MLVVLpCqtTYcnhse5CxyT23OYXujpVkQ78MV6y97vEX82ZsUYvdi8uhQOTosBsAXzHhQE11c" },
+      { id: 219, name: "Nike Air Force 1 Low Utility 2.0", cat: "Men's Shoes • White/Black", top: "low", label: "Utility", labelColor: "#94a3b8", filter: "white", price: 32590, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB5mXe0iJ3zO1ihY6U586fanZ9vjpoKYgfJIUS6WvhQUbz1fljPF3seyrurFdsQF3Z-V09NorDYtui27iY48s-7FaLdUX04bM6XPVyNu8imAXnK_DMfKAmovZwhNpVYekzVFx2K7jwUqazm6-M1_U0eQRc3IS2HlXogYorRDyncPYRFCnR1SuaCV2BbbTUdMnR6HMgJ0I1JV1c0aCXavz_qub3zqsr4hBEPFd5_ZhR3nUKBnXrWeQsOKbn4UTRKumdzmLSXT3Xq-CtJ" },
+      { id: 220, name: "Nike Air Force 1 Mid Jewel", cat: "Men's Shoes • White Jewel", top: "mid", label: "Icon", labelColor: "#ec5b13", filter: "white", price: 33490, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB-3yTNdIuYnfC5-95GKdA0CEI7q1TOqawuRmBv-8Eiwq8hSSYdijxWm9K38WNobN-sScricUfrKPhm-3dnqa2Hhkq2VTOL9BRAaJBbDGFpxG-bj0A504CRHe3GU34m0wTVIykdQQQb5I18vmY3bZpJoRh8MzB8DkWxhK6ZiYO_lOzqrhiU-t59_J9uZacuQ0A5i0xjGHu4PsswoiBuvtmBG_7fOJoYjSm5KzHhsH6z3GlaHVStGq9pFyJIuJbNlH3nh9iwlZSZXmSt" },
+      { id: 221, name: "Nike Air Force 1 High Gore-Tex", cat: "Men's Shoes • Waterproof Black", top: "high", label: "GORE-TEX", labelColor: "#ec5b13", filter: "black", price: 40190, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDnR-UL7ngzAVpGl3yE6qVv3MOhiiSVehyVaX539zI0zPPgyLElVoTsMU8jVtbPQ5eipyg41iO2ZwuyFDUJihzcc3GMzlGj1IS6aWirPYNJ4IO6HNAe3lLsIiI1XS6IVEWswqvAoQXCaqep1H9tky46NcuQRku_q2dhVKxiH7QczcxUj_RwBCDG2l6kPsD4CX2NN8n4P8uE-M9JCTXul8MVZ-MemLHlDnUk0ubg7hQDxzENjI0gfkVTWEj-5aM_EkAxLB8mbcXf4rmq" },
+      { id: 222, name: "Nike Air Force 1 Low PRM", cat: "Men's Shoes • Black/Gold", top: "low", label: "Premium", labelColor: "#ec5b13", filter: "black", price: 35290, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDBT0KNwTsVky6x_N2nnxJUHPClqQQSE4Q2HO35-cu59S21BK3WRDGyPdWa-rOSPJXJ0-TrmtfnJ56KeTNq-5Cf1FvltLjCNZEUra93TZp3nS89sWg-o1Dyvg_WTSvDL39fBgmM3zZKzliyfI6NtXxUJmrpnP9oFmtp404r-SzwduFYJlji1UxX_6sTqvKDKR67X02aSPotpZ9SRVv9XWtsz51p57zLn1P6huBcycaV6p_Ryr0lp65pWSmo-q4WnFmBUwaWDVreAoDs" },
+      { id: 223, name: "Nike Air Force 1 Mid Retro", cat: "Men's Shoes • Retro Color", top: "mid", label: "Throwback", labelColor: "#94a3b8", filter: "colorway", price: 34790, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDL8WpKhA-ph6kxIuKkLBTbdkACPYaq7Wv7mAgcxdBZBFB0C82OsbXnmupDBP_HP5PPfbbNm1b50OQnqvLbwHWwz0DPpbY-GZFV1ER5CGsVtJJlqL2A2Yb1p9OcG18-714GsQA9hgc9cYHQ_AGyNtFpekIdVqr107FHNIr3H1_7HaR2NTcHfOZ3BKloGVC99_YaBBm4tWyAzTkk_I6_8lRYM91ypz9ofdiBBNG9hSd-XsAn9JSeJ5M2OKm5ZOZMOL_Bx_L0D85gGRb9" },
+      { id: 224, name: "Nike Air Force 1 Low LE", cat: "Kids Shoes • Triple White", top: "low", label: "School", labelColor: "#94a3b8", filter: "white", price: 18990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB_PmHX5fbNoZjcj2j9iosBS_e6yy3-WaMhrLMP1Zt0C5RH-OKmeZmovOJHPrV5m71IPVaeYTyQvHdWry1QwmbURIy8rYNuEO8zt4atgMX3w1MQTlWD0H9-6GJRxxfQMebhtMx9ThsRi3bVXbzilnfaoD3VnTNoYtJSl_Z6GMwAUf4RwPTcLS1vR7ehiTpIsTCcNi8_P2rPU0moH0leQig5WVI3LSLNrPHC4Y62HL-MDLkQCnLNKYkvQ-XqC8k7zHM8H6lR1qbcwdh8" },
+      { id: 225, name: "Nike Air Force 1 Mid LE", cat: "Kids Shoes • Triple Black", top: "mid", label: "School", labelColor: "#94a3b8", filter: "black", price: 19490, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuA452RZrizluPCUa6PnYqk8Y_LP4kiV3IfffOLfN6jxbxC5Sn7dt-ETE31kUm1pUPLR5i4KA77GdGC_-Djh-8CAVZ1rvo9EWjgRkfC0POVNo0SuuZXJJvQG7PLFRIQlTJr4ORQWNCU4e1z9LChKGFCCukrESufhzIpBcpz--Ptk8zE_tm5mfzX-2RFsUIGQxIgXAMrOToLh3NUTYbxnk5HSwXCmnP37K4rkS759oClsSww9_Cg_e7_GNGFrAVDNP1-ND-ET_z6sEAht" },
+      { id: 226, name: "Nike Air Force 1 High LE", cat: "Kids Shoes • White", top: "high", label: "Kids Pick", labelColor: "#ec5b13", filter: "white", price: 20190, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB3LxzrpyLJaZLn7fV-LF4909Wbyx1_5z698unwZw1noCDQ1pukIu-GBmwjEdptC1NH2dLwp-ytgpqsmFnuIkCGo9JNUu7oPsU5QoTrqgeRKGGNfWQRffrbuYPM1lrCR1F2uIDq49TAaHZJLMatpbJlKODmiAq3el9Vc6JlCs3Ny-UbdcRRAbLOM2hm21I-r3WaL1maznto5yMosHb7UrvdM-nAY3fnShwsIoudTphzrMkcGgGcBgs3bdVl5p1JCy1w0Mr7HDO6paYJ" },
+      { id: 227, name: "Nike Air Force 1 '07 Multi Swoosh", cat: "Men's Shoes • Colorway", top: "low", label: "Colorway", labelColor: "#ec5b13", filter: "colorway", price: 33990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB-xKceym1tgNdbhT3XInNym621RnxVg7uZwfU2ddLRjX3MLRMm2EQQki2BuZHuzA8vbk_afq3U8bWyeoTWUUbmUmQ57OIWatOiKvglTVUQyYQGdNkvCP4KqYLCvg43I4SslRX73evjZJRKZXy9WVXl_AZquVbPEG0LsLFH3-OG52vChKhpUFA6hys47f2EDVymYYHCzZJYmz_Hm3mAxazn6W8OwVfnv3Sgtf_Y3snkIdlgLLz_6I7VuhB7gNGypDyN9v8U7vzPH9Gl" },
+      { id: 228, name: "Nike Air Force 1 Mid Anniversary", cat: "Unisex Shoes • White", top: "mid", label: "Anniversary", labelColor: "#ec5b13", filter: "white", price: 35590, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBcFHIDSwTyPxjDfMiieUpkqKVsO22XBvCcLPxDerZPDtfy3oaFP3KgoLrElIT8ZO94ikp9tIXSGf0OTb9dIsNhwPrBSEcka8C8-u47CcQZkRQRNTX_fPg_NrrOZf87X5Fm9CZW6k7kQZad2uXV7siqOgj4Z0WiQyYwoBECTTJN5vp1J0ZuAHiKxY2QhZ00Aygd2g5MpSuAgQLP0ciw8y0ONT0E8BYWg7iJSsfAlN-X_aBFI4lGZgcDP6z3I7hsFTB2Yahko8LNqd_j" },
+      { id: 229, name: "Nike Air Force 1 High Anniversary", cat: "Unisex Shoes • Black", top: "high", label: "Anniversary", labelColor: "#ec5b13", filter: "black", price: 36990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBfq2TZJXH0VrJBQEEuTD0eyb0kpEL2Ccm9RwwLCgPvsi6VCayzRcnVT_Sq8UmcHgDME-aCQ7Q5dw3AtpzBqZ2aRIsU9cYQKFM-QSFVm72WSZbhMDB4F1Xccll6eVEEzv-SsJfT5YOLsXp8DIKsXmY-rmHTcxGE4SkL67V9q3sv1zqV8jgY-OONbEiJ3po-GkT_phY19nMEdfXzLaTybfTRUYe2YokkwA7T87omqRttnkMrNHbf-i0P5j1Oq7XA6vHEdMgKPC-w83w9" },
+      { id: 230, name: "Nike Air Force 1 Low Pixel", cat: "Women's Shoes • White", top: "low", label: "Platform", labelColor: "#94a3b8", filter: "white", price: 32890, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuApeMt-cviFb_A5EY5j1ijKaGjtWcyI7NfRpj16G6gJKWKKlLi3XuYSS8X7lpIrnnaQvQ0iKQhxGDfcwCRQIlqC5g66owlKO9LGTMmv7u8_GCouxUqUi5VO9AqJGDlr-x0qw6mpoh_0mNspSbi9yVN9J-XYneN1z13fWYvUKevUgC_u4lRvLNqyuI_E7KYcK8UF2sae3ebojd-kvC_LwWrVN8nazhKg5UlMGXycDk1cTxXap5cJ16OREDPf5bWrg8m3LY1TPA-3gqVI" },
+      { id: 231, name: "Nike Air Force 1 Mid Pixel", cat: "Women's Shoes • Colorway", top: "mid", label: "Platform", labelColor: "#94a3b8", filter: "colorway", price: 34290, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCTLYg_12vclM7iFQLONLqNcvWsthRTsmEdXzJbHrUO7nNMrXt5CPcrZ-hTTPCXk2xbBodJXaoDHMqlJ5zOQx4-lqKw3iYut1gkePEDv2sHe8XPh-BLk9jLkEBnVpUvy3xEjoPn75pXQ9jTVGMq6Gz-bOoU0GTuwhsri9eNxb616ntg01pYfCDrLaDrzg-GhoNN3fZxF3TSYpRGyHTw_aEno-_wLj9xlVq1Zane0ng8vIvTjAQ-FBAQTVOPtOlC48blRxgp7Md2Z6_E" },
+      { id: 232, name: "Nike Air Force 1 High Pixel", cat: "Women's Shoes • Black", top: "high", label: "Platform", labelColor: "#94a3b8", filter: "black", price: 35990, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCS7FFS0ZOoav_NRkqem1vYZ75UZO9gFajOH7GWGTLDIL3I8eKGBOhahnAN91DZhuh1L76AO6zvtOln0OTSWEe75NZxI_w0DQ7Y2b_NP0SYM2ryrFWXcgYi8-vwKlqauF2uo0mw2LRaf5itbP8_HnTRLiDdgFdeV33Efc7xOlKXfIRd-4IjT9bN-odCAF1XtEVzJN04MLVVLpCqtTYcnhse5CxyT23OYXujpVkQ78MV6y97vEX82ZsUYvdi8uhQOTosBsAXzHhQE11c" },
+    ];
+
+    const AIRMAX = [
+      { id: 301, name: "Nike Air Max 270", cat: "Men's Shoes", badge: "New Arrival", badgeStyle: "background:#ec5b13;color:#fff", filter: "am270", price: 20800, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDnR-UL7ngzAVpGl3yE6qVv3MOhiiSVehyVaX539zI0zPPgyLElVoTsMU8jVtbPQ5eipyg41iO2ZwuyFDUJihzcc3GMzlGj1IS6aWirPYNJ4IO6HNAe3lLsIiI1XS6IVEWswqvAoQXCaqep1H9tky46NcuQRku_q2dhVKxiH7QczcxUj_RwBCDG2l6kPsD4CX2NN8n4P8uE-M9JCTXul8MVZ-MemLHlDnUk0ubg7hQDxzENjI0gfkVTWEj-5aM_EkAxLB8mbcXf4rmq" },
+      { id: 302, name: "Nike Air Max Pulse", cat: "Men's Lifestyle", badge: null, filter: "pulse", price: 19500, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDBT0KNwTsVky6x_N2nnxJUHPClqQQSE4Q2HO35-cu59S21BK3WRDGyPdWa-rOSPJXJ0-TrmtfnJ56KeTNq-5Cf1FvltLjCNZEUra93TZp3nS89sWg-o1Dyvg_WTSvDL39fBgmM3zZKzliyfI6NtXxUJmrpnP9oFmtp404r-SzwduFYJlji1UxX_6sTqvKDKR67X02aSPotpZ9SRVv9XWtsz51p57zLn1P6huBcycaV6p_Ryr0lp65pWSmo-q4WnFmBUwaWDVreAoDs" },
+      { id: 303, name: "Nike Air Max 90", cat: "Women's Shoes", badge: "Bestseller", badgeStyle: "background:#1e293b;color:#fff", filter: "am90", price: 16900, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDL8WpKhA-ph6kxIuKkLBTbdkACPYaq7Wv7mAgcxdBZBFB0C82OsbXnmupDBP_HP5PPfbbNm1b50OQnqvLbwHWwz0DPpbY-GZFV1ER5CGsVtJJlqL2A2Yb1p9OcG18-714GsQA9hgc9cYHQ_AGyNtFpekIdVqr107FHNIr3H1_7HaR2NTcHfOZ3BKloGVC99_YaBBm4tWyAzTkk_I6_8lRYM91ypz9ofdiBBNG9hSd-XsAn9JSeJ5M2OKm5ZOZMOL_Bx_L0D85gGRb9" },
+      { id: 304, name: "Nike Air Max 95", cat: "Men's Shoes", badge: null, filter: "mens", price: 22750, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB_PmHX5fbNoZjcj2j9iosBS_e6yy3-WaMhrLMP1Zt0C5RH-OKmeZmovOJHPrV5m71IPVaeYTyQvHdWry1QwmbURIy8rYNuEO8zt4atgMX3w1MQTlWD0H9-6GJRxxfQMebhtMx9ThsRi3bVXbzilnfaoD3VnTNoYtJSl_Z6GMwAUf4RwPTcLS1vR7ehiTpIsTCcNi8_P2rPU0moH0leQig5WVI3LSLNrPHC4Y62HL-MDLkQCnLNKYkvQ-XqC8k7zHM8H6lR1qbcwdh8" },
+      { id: 305, name: "Nike Air Max 97", cat: "Men's Casual", badge: null, filter: "mens", price: 24050, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuA452RZrizluPCUa6PnYqk8Y_LP4kiV3IfffOLfN6jxbxC5Sn7dt-ETE31kUm1pUPLR5i4KA77GdGC_-Djh-8CAVZ1rvo9EWjgRkfC0POVNo0SuuZXJJvQG7PLFRIQlTJr4ORQWNCU4e1z9LChKGFCCukrESufhzIpBcpz--Ptk8zE_tm5mfzX-2RFsUIGQxIgXAMrOToLh3NUTYbxnk5HSwXCmnP37K4rkS759oClsSww9_Cg_e7_GNGFrAVDNP1-ND-ET_z6sEAht" },
+      { id: 306, name: "Nike Air Max Terrascape", cat: "Men's Running", badge: null, filter: "mens", price: 18200, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB3LxzrpyLJaZLn7fV-LF4909Wbyx1_5z698unwZw1noCDQ1pukIu-GBmwjEdptC1NH2dLwp-ytgpqsmFnuIkCGo9JNUu7oPsU5QoTrqgeRKGGNfWQRffrbuYPM1lrCR1F2uIDq49TAaHZJLMatpbJlKODmiAq3el9Vc6JlCs3Ny-UbdcRRAbLOM2hm21I-r3WaL1maznto5yMosHb7UrvdM-nAY3fnShwsIoudTphzrMkcGgGcBgs3bdVl5p1JCy1w0Mr7HDO6paYJ" },
+      { id: 307, name: "Nike Air Max Flyknit", cat: "Women's Training", badge: null, filter: "womens", price: 27300, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB-xKceym1tgNdbhT3XInNym621RnxVg7uZwfU2ddLRjX3MLRMm2EQQki2BuZHuzA8vbk_afq3U8bWyeoTWUUbmUmQ57OIWatOiKvglTVUQyYQGdNkvCP4KqYLCvg43I4SslRX73evjZJRKZXy9WVXl_AZquVbPEG0LsLFH3-OG52vChKhpUFA6hys47f2EDVymYYHCzZJYmz_Hm3mAxazn6W8OwVfnv3Sgtf_Y3snkIdlgLLz_6I7VuhB7gNGypDyN9v8U7vzPH9Gl" },
+      { id: 308, name: "Nike Air Max Classic", cat: "Men's Shoes", badge: null, filter: "am90", price: 15600, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBcFHIDSwTyPxjDfMiieUpkqKVsO22XBvCcLPxDerZPDtfy3oaFP3KgoLrElIT8ZO94ikp9tIXSGf0OTb9dIsNhwPrBSEcka8C8-u47CcQZkRQRNTX_fPg_NrrOZf87X5Fm9CZW6k7kQZad2uXV7siqOgj4Z0WiQyYwoBECTTJN5vp1J0ZuAHiKxY2QhZ00Aygd2g5MpSuAgQLP0ciw8y0ONT0E8BYWg7iJSsfAlN-X_aBFI4lGZgcDP6z3I7hsFTB2Yahko8LNqd_j" },
+      { id: 309, name: "Nike Air Max 270 React", cat: "Men's Shoes", badge: "New", badgeStyle: "background:#ec5b13;color:#fff", filter: "am270", price: 22500, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBfq2TZJXH0VrJBQEEuTD0eyb0kpEL2Ccm9RwwLCgPvsi6VCayzRcnVT_Sq8UmcHgDME-aCQ7Q5dw3AtpzBqZ2aRIsU9cYQKFM-QSFVm72WSZbhMDB4F1Xccll6eVEEzv-SsJfT5YOLsXp8DIKsXmY-rmHTcxGE4SkL67V9q3sv1zqV8jgY-OONbEiJ3po-GkT_phY19nMEdfXzLaTybfTRUYe2YokkwA7T87omqRttnkMrNHbf-i0P5j1Oq7XA6vHEdMgKPC-w83w9" },
+      { id: 310, name: "Nike Air Max 270 Essential", cat: "Women's Shoes", badge: null, filter: "am270", price: 21400, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuApeMt-cviFb_A5EY5j1ijKaGjtWcyI7NfRpj16G6gJKWKKlLi3XuYSS8X7lpIrnnaQvQ0iKQhxGDfcwCRQIlqC5g66owlKO9LGTMmv7u8_GCouxUqUi5VO9AqJGDlr-x0qw6mpoh_0mNspSbi9yVN9J-XYneN1z13fWYvUKevUgC_u4lRvLNqyuI_E7KYcK8UF2sae3ebojd-kvC_LwWrVN8nazhKg5UlMGXycDk1cTxXap5cJ16OREDPf5bWrg8m3LY1TPA-3gqVI" },
+      { id: 311, name: "Nike Air Max 90 Futura", cat: "Women's Shoes", badge: "Hot", badgeStyle: "background:#1e293b;color:#fff", filter: "am90", price: 18700, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCTLYg_12vclM7iFQLONLqNcvWsthRTsmEdXzJbHrUO7nNMrXt5CPcrZ-hTTPCXk2xbBodJXaoDHMqlJ5zOQx4-lqKw3iYut1gkePEDv2sHe8XPh-BLk9jLkEBnVpUvy3xEjoPn75pXQ9jTVGMq6Gz-bOoU0GTuwhsri9eNxb616ntg01pYfCDrLaDrzg-GhoNN3fZxF3TSYpRGyHTw_aEno-_wLj9xlVq1Zane0ng8vIvTjAQ-FBAQTVOPtOlC48blRxgp7Md2Z6_E" },
+      { id: 312, name: "Nike Air Max 90 Drift", cat: "Men's Shoes", badge: null, filter: "am90", price: 17600, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCS7FFS0ZOoav_NRkqem1vYZ75UZO9gFajOH7GWGTLDIL3I8eKGBOhahnAN91DZhuh1L76AO6zvtOln0OTSWEe75NZxI_w0DQ7Y2b_NP0SYM2ryrFWXcgYi8-vwKlqauF2uo0mw2LRaf5itbP8_HnTRLiDdgFdeV33Efc7xOlKXfIRd-4IjT9bN-odCAF1XtEVzJN04MLVVLpCqtTYcnhse5CxyT23OYXujpVkQ78MV6y97vEX82ZsUYvdi8uhQOTosBsAXzHhQE11c" },
+      { id: 313, name: "Nike Air Max Pulse Roam", cat: "Men's Lifestyle", badge: null, filter: "pulse", price: 20700, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB5mXe0iJ3zO1ihY6U586fanZ9vjpoKYgfJIUS6WvhQUbz1fljPF3seyrurFdsQF3Z-V09NorDYtui27iY48s-7FaLdUX04bM6XPVyNu8imAXnK_DMfKAmovZwhNpVYekzVFx2K7jwUqazm6-M1_U0eQRc3IS2HlXogYorRDyncPYRFCnR1SuaCV2BbbTUdMnR6HMgJ0I1JV1c0aCXavz_qub3zqsr4hBEPFd5_ZhR3nUKBnXrWeQsOKbn4UTRKumdzmLSXT3Xq-CtJ" },
+      { id: 314, name: "Nike Air Max Pulse PRM", cat: "Women's Lifestyle", badge: null, filter: "pulse", price: 21200, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB-3yTNdIuYnfC5-95GKdA0CEI7q1TOqawuRmBv-8Eiwq8hSSYdijxWm9K38WNobN-sScricUfrKPhm-3dnqa2Hhkq2VTOL9BRAaJBbDGFpxG-bj0A504CRHe3GU34m0wTVIykdQQQb5I18vmY3bZpJoRh8MzB8DkWxhK6ZiYO_lOzqrhiU-t59_J9uZacuQ0A5i0xjGHu4PsswoiBuvtmBG_7fOJoYjSm5KzHhsH6z3GlaHVStGq9pFyJIuJbNlH3nh9iwlZSZXmSt" },
+      { id: 315, name: "Nike Air Max Scorpion FK", cat: "Men's Shoes", badge: "Premium", badgeStyle: "background:#1e293b;color:#fff", filter: "mens", price: 42900, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDnR-UL7ngzAVpGl3yE6qVv3MOhiiSVehyVaX539zI0zPPgyLElVoTsMU8jVtbPQ5eipyg41iO2ZwuyFDUJihzcc3GMzlGj1IS6aWirPYNJ4IO6HNAe3lLsIiI1XS6IVEWswqvAoQXCaqep1H9tky46NcuQRku_q2dhVKxiH7QczcxUj_RwBCDG2l6kPsD4CX2NN8n4P8uE-M9JCTXul8MVZ-MemLHlDnUk0ubg7hQDxzENjI0gfkVTWEj-5aM_EkAxLB8mbcXf4rmq" },
+      { id: 316, name: "Nike Air Max DN", cat: "Men's Shoes", badge: "Just In", badgeStyle: "background:#ec5b13;color:#fff", filter: "mens", price: 29900, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDBT0KNwTsVky6x_N2nnxJUHPClqQQSE4Q2HO35-cu59S21BK3WRDGyPdWa-rOSPJXJ0-TrmtfnJ56KeTNq-5Cf1FvltLjCNZEUra93TZp3nS89sWg-o1Dyvg_WTSvDL39fBgmM3zZKzliyfI6NtXxUJmrpnP9oFmtp404r-SzwduFYJlji1UxX_6sTqvKDKR67X02aSPotpZ9SRVv9XWtsz51p57zLn1P6huBcycaV6p_Ryr0lp65pWSmo-q4WnFmBUwaWDVreAoDs" },
+      { id: 317, name: "Nike Air Max DN SE", cat: "Women's Shoes", badge: "Just In", badgeStyle: "background:#ec5b13;color:#fff", filter: "womens", price: 30200, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDL8WpKhA-ph6kxIuKkLBTbdkACPYaq7Wv7mAgcxdBZBFB0C82OsbXnmupDBP_HP5PPfbbNm1b50OQnqvLbwHWwz0DPpbY-GZFV1ER5CGsVtJJlqL2A2Yb1p9OcG18-714GsQA9hgc9cYHQ_AGyNtFpekIdVqr107FHNIr3H1_7HaR2NTcHfOZ3BKloGVC99_YaBBm4tWyAzTkk_I6_8lRYM91ypz9ofdiBBNG9hSd-XsAn9JSeJ5M2OKm5ZOZMOL_Bx_L0D85gGRb9" },
+      { id: 318, name: "Nike Air Max Bliss", cat: "Women's Shoes", badge: null, filter: "womens", price: 21400, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB_PmHX5fbNoZjcj2j9iosBS_e6yy3-WaMhrLMP1Zt0C5RH-OKmeZmovOJHPrV5m71IPVaeYTyQvHdWry1QwmbURIy8rYNuEO8zt4atgMX3w1MQTlWD0H9-6GJRxxfQMebhtMx9ThsRi3bVXbzilnfaoD3VnTNoYtJSl_Z6GMwAUf4RwPTcLS1vR7ehiTpIsTCcNi8_P2rPU0moH0leQig5WVI3LSLNrPHC4Y62HL-MDLkQCnLNKYkvQ-XqC8k7zHM8H6lR1qbcwdh8" },
+      { id: 319, name: "Nike Air Max 1", cat: "Men's Shoes", badge: null, filter: "mens", price: 23600, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuA452RZrizluPCUa6PnYqk8Y_LP4kiV3IfffOLfN6jxbxC5Sn7dt-ETE31kUm1pUPLR5i4KA77GdGC_-Djh-8CAVZ1rvo9EWjgRkfC0POVNo0SuuZXJJvQG7PLFRIQlTJr4ORQWNCU4e1z9LChKGFCCukrESufhzIpBcpz--Ptk8zE_tm5mfzX-2RFsUIGQxIgXAMrOToLh3NUTYbxnk5HSwXCmnP37K4rkS759oClsSww9_Cg_e7_GNGFrAVDNP1-ND-ET_z6sEAht" },
+      { id: 320, name: "Nike Air Max 1 '86", cat: "Men's Shoes", badge: null, filter: "mens", price: 24800, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB3LxzrpyLJaZLn7fV-LF4909Wbyx1_5z698unwZw1noCDQ1pukIu-GBmwjEdptC1NH2dLwp-ytgpqsmFnuIkCGo9JNUu7oPsU5QoTrqgeRKGGNfWQRffrbuYPM1lrCR1F2uIDq49TAaHZJLMatpbJlKODmiAq3el9Vc6JlCs3Ny-UbdcRRAbLOM2hm21I-r3WaL1maznto5yMosHb7UrvdM-nAY3fnShwsIoudTphzrMkcGgGcBgs3bdVl5p1JCy1w0Mr7HDO6paYJ" },
+      { id: 321, name: "Nike Air Max 98", cat: "Men's Shoes", badge: null, filter: "mens", price: 25500, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB-xKceym1tgNdbhT3XInNym621RnxVg7uZwfU2ddLRjX3MLRMm2EQQki2BuZHuzA8vbk_afq3U8bWyeoTWUUbmUmQ57OIWatOiKvglTVUQyYQGdNkvCP4KqYLCvg43I4SslRX73evjZJRKZXy9WVXl_AZquVbPEG0LsLFH3-OG52vChKhpUFA6hys47f2EDVymYYHCzZJYmz_Hm3mAxazn6W8OwVfnv3Sgtf_Y3snkIdlgLLz_6I7VuhB7gNGypDyN9v8U7vzPH9Gl" },
+      { id: 322, name: "Nike Air Max 96 II", cat: "Men's Shoes", badge: null, filter: "mens", price: 24700, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBcFHIDSwTyPxjDfMiieUpkqKVsO22XBvCcLPxDerZPDtfy3oaFP3KgoLrElIT8ZO94ikp9tIXSGf0OTb9dIsNhwPrBSEcka8C8-u47CcQZkRQRNTX_fPg_NrrOZf87X5Fm9CZW6k7kQZad2uXV7siqOgj4Z0WiQyYwoBECTTJN5vp1J0ZuAHiKxY2QhZ00Aygd2g5MpSuAgQLP0ciw8y0ONT0E8BYWg7iJSsfAlN-X_aBFI4lGZgcDP6z3I7hsFTB2Yahko8LNqd_j" },
+      { id: 323, name: "Nike Air Max 90 SE", cat: "Women's Shoes", badge: null, filter: "am90", price: 17900, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBfq2TZJXH0VrJBQEEuTD0eyb0kpEL2Ccm9RwwLCgPvsi6VCayzRcnVT_Sq8UmcHgDME-aCQ7Q5dw3AtpzBqZ2aRIsU9cYQKFM-QSFVm72WSZbhMDB4F1Xccll6eVEEzv-SsJfT5YOLsXp8DIKsXmY-rmHTcxGE4SkL67V9q3sv1zqV8jgY-OONbEiJ3po-GkT_phY19nMEdfXzLaTybfTRUYe2YokkwA7T87omqRttnkMrNHbf-i0P5j1Oq7XA6vHEdMgKPC-w83w9" },
+      { id: 324, name: "Nike Air Max 90 Gore-Tex", cat: "Men's Shoes", badge: "Weather", badgeStyle: "background:#1e293b;color:#fff", filter: "am90", price: 21490, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuApeMt-cviFb_A5EY5j1ijKaGjtWcyI7NfRpj16G6gJKWKKlLi3XuYSS8X7lpIrnnaQvQ0iKQhxGDfcwCRQIlqC5g66owlKO9LGTMmv7u8_GCouxUqUi5VO9AqJGDlr-x0qw6mpoh_0mNspSbi9yVN9J-XYneN1z13fWYvUKevUgC_u4lRvLNqyuI_E7KYcK8UF2sae3ebojd-kvC_LwWrVN8nazhKg5UlMGXycDk1cTxXap5cJ16OREDPf5bWrg8m3LY1TPA-3gqVI" },
+      { id: 325, name: "Nike Air Max 270 Kids", cat: "Kids Shoes", badge: null, filter: "am270", price: 15400, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCTLYg_12vclM7iFQLONLqNcvWsthRTsmEdXzJbHrUO7nNMrXt5CPcrZ-hTTPCXk2xbBodJXaoDHMqlJ5zOQx4-lqKw3iYut1gkePEDv2sHe8XPh-BLk9jLkEBnVpUvy3xEjoPn75pXQ9jTVGMq6Gz-bOoU0GTuwhsri9eNxb616ntg01pYfCDrLaDrzg-GhoNN3fZxF3TSYpRGyHTw_aEno-_wLj9xlVq1Zane0ng8vIvTjAQ-FBAQTVOPtOlC48blRxgp7Md2Z6_E" },
+      { id: 326, name: "Nike Air Max Pulse Kids", cat: "Kids Shoes", badge: null, filter: "pulse", price: 14900, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCS7FFS0ZOoav_NRkqem1vYZ75UZO9gFajOH7GWGTLDIL3I8eKGBOhahnAN91DZhuh1L76AO6zvtOln0OTSWEe75NZxI_w0DQ7Y2b_NP0SYM2ryrFWXcgYi8-vwKlqauF2uo0mw2LRaf5itbP8_HnTRLiDdgFdeV33Efc7xOlKXfIRd-4IjT9bN-odCAF1XtEVzJN04MLVVLpCqtTYcnhse5CxyT23OYXujpVkQ78MV6y97vEX82ZsUYvdi8uhQOTosBsAXzHhQE11c" },
+      { id: 327, name: "Nike Air Max Plus", cat: "Men's Shoes", badge: null, filter: "mens", price: 27900, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB5mXe0iJ3zO1ihY6U586fanZ9vjpoKYgfJIUS6WvhQUbz1fljPF3seyrurFdsQF3Z-V09NorDYtui27iY48s-7FaLdUX04bM6XPVyNu8imAXnK_DMfKAmovZwhNpVYekzVFx2K7jwUqazm6-M1_U0eQRc3IS2HlXogYorRDyncPYRFCnR1SuaCV2BbbTUdMnR6HMgJ0I1JV1c0aCXavz_qub3zqsr4hBEPFd5_ZhR3nUKBnXrWeQsOKbn4UTRKumdzmLSXT3Xq-CtJ" },
+      { id: 328, name: "Nike Air Max Plus Drift", cat: "Women's Shoes", badge: null, filter: "womens", price: 28600, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB-3yTNdIuYnfC5-95GKdA0CEI7q1TOqawuRmBv-8Eiwq8hSSYdijxWm9K38WNobN-sScricUfrKPhm-3dnqa2Hhkq2VTOL9BRAaJBbDGFpxG-bj0A504CRHe3GU34m0wTVIykdQQQb5I18vmY3bZpJoRh8MzB8DkWxhK6ZiYO_lOzqrhiU-t59_J9uZacuQ0A5i0xjGHu4PsswoiBuvtmBG_7fOJoYjSm5KzHhsH6z3GlaHVStGq9pFyJIuJbNlH3nh9iwlZSZXmSt" },
+      { id: 329, name: "Nike Air Max Dawn", cat: "Men's Shoes", badge: null, filter: "mens", price: 20100, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDnR-UL7ngzAVpGl3yE6qVv3MOhiiSVehyVaX539zI0zPPgyLElVoTsMU8jVtbPQ5eipyg41iO2ZwuyFDUJihzcc3GMzlGj1IS6aWirPYNJ4IO6HNAe3lLsIiI1XS6IVEWswqvAoQXCaqep1H9tky46NcuQRku_q2dhVKxiH7QczcxUj_RwBCDG2l6kPsD4CX2NN8n4P8uE-M9JCTXul8MVZ-MemLHlDnUk0ubg7hQDxzENjI0gfkVTWEj-5aM_EkAxLB8mbcXf4rmq" },
+      { id: 330, name: "Nike Air Max Excee", cat: "Women's Shoes", badge: null, filter: "womens", price: 19800, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDBT0KNwTsVky6x_N2nnxJUHPClqQQSE4Q2HO35-cu59S21BK3WRDGyPdWa-rOSPJXJ0-TrmtfnJ56KeTNq-5Cf1FvltLjCNZEUra93TZp3nS89sWg-o1Dyvg_WTSvDL39fBgmM3zZKzliyfI6NtXxUJmrpnP9oFmtp404r-SzwduFYJlji1UxX_6sTqvKDKR67X02aSPotpZ9SRVv9XWtsz51p57zLn1P6huBcycaV6p_Ryr0lp65pWSmo-q4WnFmBUwaWDVreAoDs" },
+      { id: 331, name: "Nike Air Max AP", cat: "Men's Shoes", badge: null, filter: "mens", price: 18900, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDL8WpKhA-ph6kxIuKkLBTbdkACPYaq7Wv7mAgcxdBZBFB0C82OsbXnmupDBP_HP5PPfbbNm1b50OQnqvLbwHWwz0DPpbY-GZFV1ER5CGsVtJJlqL2A2Yb1p9OcG18-714GsQA9hgc9cYHQ_AGyNtFpekIdVqr107FHNIr3H1_7HaR2NTcHfOZ3BKloGVC99_YaBBm4tWyAzTkk_I6_8lRYM91ypz9ofdiBBNG9hSd-XsAn9JSeJ5M2OKm5ZOZMOL_Bx_L0D85gGRb9" },
+      { id: 332, name: "Nike Air Max Intrlk Lite", cat: "Women's Shoes", badge: null, filter: "womens", price: 17400, img: "https://lh3.googleusercontent.com/aida-public/AB6AXuB_PmHX5fbNoZjcj2j9iosBS_e6yy3-WaMhrLMP1Zt0C5RH-OKmeZmovOJHPrV5m71IPVaeYTyQvHdWry1QwmbURIy8rYNuEO8zt4atgMX3w1MQTlWD0H9-6GJRxxfQMebhtMx9ThsRi3bVXbzilnfaoD3VnTNoYtJSl_Z6GMwAUf4RwPTcLS1vR7ehiTpIsTCcNi8_P2rPU0moH0leQig5WVI3LSLNrPHC4Y62HL-MDLkQCnLNKYkvQ-XqC8k7zHM8H6lR1qbcwdh8" },
+    ];
+
+    // Home bestsellers = one from each collection
+    const HOME_BESTSELLERS = [JORDANS[0], JORDANS[1], AIRFORCE[0], AIRFORCE[2], AIRMAX[0], AIRMAX[2], AIRMAX[4], JORDANS[5]];
+
+    // ═══════════════════════════════════════
+    //  PAGE SWITCHING
+    // ═══════════════════════════════════════
+    const PAGE_IDS = ['home', 'jordans', 'airforce', 'airmax'];
+    const footer = document.getElementById('main-footer');
+
+    function showPage(id) {
+      PAGE_IDS.forEach(p => {
+        document.getElementById('page-' + p).classList.toggle('active', p === id);
+        const navEl = document.getElementById('nav-' + p);
+        if (navEl) navEl.classList.toggle('active', p === id);
+      });
+      // Footer only on home
+      footer.style.display = (id === 'home') ? '' : 'none';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobileMenu').classList.toggle('hidden');
+    }
+
+    // ═══════════════════════════════════════
+    //  CART STATE
+    // ═══════════════════════════════════════
+    let cart = [];
+    function fmt(n) { return 'KSH ' + Number(n).toLocaleString(); }
+
+    function addToCart(product) {
+      const ex = cart.find(i => i.id === product.id);
+      if (ex) ex.qty++;
+      else cart.push({ ...product, qty: 1 });
+      updateCartUI();
+      showToast('✅ ' + product.name + ' added!');
+      openCart();
+    }
+    function removeFromCart(id) { cart = cart.filter(i => i.id !== id); updateCartUI(); }
+    function updateQty(id, d) {
+      const item = cart.find(i => i.id === id);
+      if (!item) return;
+      item.qty += d;
+      if (item.qty <= 0) removeFromCart(id);
+      else updateCartUI();
+    }
+    function clearCart() { cart = []; updateCartUI(); }
+    function getCartCount() { return cart.reduce((s, i) => s + i.qty, 0); }
+    function getCartTotal() { return cart.reduce((s, i) => s + i.price * i.qty, 0); }
+    function saveCartToSession() { sessionStorage.setItem('auraCart', JSON.stringify(cart)); }
+
+    function updateCartUI() {
+      const count = getCartCount();
+      const total = getCartTotal();
+      // badges
+      const nb = document.getElementById('navCartCount');
+      nb.textContent = count; nb.classList.toggle('hidden', count === 0);
+      document.getElementById('cartCountBadge').textContent = count;
+      // drawer
+      const empty = document.getElementById('emptyCart');
+      const items = document.getElementById('cartItems');
+      const foot = document.getElementById('cartFooter');
+      if (cart.length === 0) {
+        empty.style.display = 'flex'; items.style.display = 'none'; foot.style.display = 'none';
+      } else {
+        empty.style.display = 'none'; items.style.display = 'block'; foot.style.display = 'block';
+        items.innerHTML = cart.map(item => `
+      <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #f8fafc;">
+        <img src="${item.img}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex-shrink:0;background:#f1f5f9;"/>
+        <div style="flex:1;min-width:0;">
+          <p style="font-weight:700;font-size:13px;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 2px;">${item.name}</p>
+          <p style="color:#ec5b13;font-weight:900;font-size:13px;margin:0 0 8px;">${fmt(item.price)}</p>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button class="qty-btn" onclick="updateQty(${item.id},-1)">−</button>
+            <span style="font-size:13px;font-weight:700;width:20px;text-align:center;">${item.qty}</span>
+            <button class="qty-btn" onclick="updateQty(${item.id},+1)">+</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span style="font-size:11px;font-weight:700;color:#94a3b8;">${fmt(item.price * item.qty)}</span>
+          <button onclick="removeFromCart(${item.id})" style="background:none;border:none;cursor:pointer;color:#cbd5e1;padding:4px;display:flex;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#cbd5e1'">
+            <span class="material-symbols-outlined" style="font-size:18px;">delete</span>
+          </button>
+        </div>
+      </div>`).join('');
+        document.getElementById('cartSubtotal').textContent = fmt(total);
+        document.getElementById('cartTotal').textContent = fmt(total);
+      }
+    }
+
+    // ═══════════════════════════════════════
+    //  CART DRAWER
+    // ═══════════════════════════════════════
+    function openCart() { document.getElementById('cartDrawer').classList.add('open'); document.getElementById('cartOverlay').classList.add('open'); document.body.style.overflow = 'hidden'; }
+    function closeCart() { document.getElementById('cartDrawer').classList.remove('open'); document.getElementById('cartOverlay').classList.remove('open'); document.body.style.overflow = ''; }
+
+    // ═══════════════════════════════════════
+    //  TOAST
+    // ═══════════════════════════════════════
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // ═══════════════════════════════════════
+    //  GLOBAL SEARCH
+    // ═══════════════════════════════════════
+    function handleGlobalSearch(q) {
+      if (!q.trim()) return;
+      const all = [...JORDANS, ...AIRFORCE, ...AIRMAX];
+      const results = all.filter(p => p.name.toLowerCase().includes(q.toLowerCase()));
+      if (results.length) {
+        // Show the page that has the most results
+        const jCount = results.filter(p => JORDANS.find(j => j.id === p.id)).length;
+        const afCount = results.filter(p => AIRFORCE.find(j => j.id === p.id)).length;
+        const amCount = results.filter(p => AIRMAX.find(j => j.id === p.id)).length;
+        if (jCount >= afCount && jCount >= amCount) showPage('jordans');
+        else if (afCount >= amCount) showPage('airforce');
+        else showPage('airmax');
+      }
+    }
+
+    // ═══════════════════════════════════════
+    //  RENDER FUNCTIONS
+    // ═══════════════════════════════════════
+
+    // Home grid — simple cards
+    function renderHomeGrid() {
+      document.getElementById('home-productGrid').innerHTML = HOME_BESTSELLERS.map(p => `
+    <div class="product-card group bg-white rounded-2xl p-3 border border-slate-200 hover:shadow-lg transition-shadow cursor-pointer">
+      <div class="relative aspect-square rounded-xl overflow-hidden bg-slate-100 mb-4">
+        <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" src="${p.img}" alt="${p.name}" loading="lazy"/>
+        ${p.badge ? `<span style="position:absolute;bottom:8px;left:8px;font-size:10px;font-weight:900;text-transform:uppercase;padding:3px 8px;border-radius:4px;${p.badgeStyle || ''}">${p.badge}</span>` : ''}
+      </div>
+      <h5 class="font-bold text-slate-800 mb-1 truncate text-sm">${p.name}</h5>
+      <div class="flex items-center justify-between mt-2">
+        <span class="text-lg font-black text-[#ec5b13]">${fmt(p.price)}</span>
+        <button onclick='addToCart(${JSON.stringify({ id: p.id, name: p.name, price: p.price, img: p.img })})'
+          class="bg-[#221610] p-2 rounded-lg text-white hover:scale-105 transition-transform hover:bg-[#ec5b13]">
+          <span class="material-symbols-outlined text-sm">add_shopping_cart</span>
+        </button>
+      </div>
+    </div>`).join('');
+    }
+
+    // Jordans grid — exact original card style
+    const jordansFilter = { current: 'all' };
+    const jordansFacetFilter = {
+      genders: new Set(),
+      colors: new Set()
+    };
+
+    function setJordansFacetFilters() {
+      const selectedGenders = Array.from(document.querySelectorAll('.j-gender-filter:checked')).map(cb => cb.dataset.gender);
+      jordansFacetFilter.genders = new Set(selectedGenders);
+      renderJordansGrid();
+    }
+
+    function toggleJordansColorFilter(color, btn) {
+      if (jordansFacetFilter.colors.has(color)) {
+        jordansFacetFilter.colors.delete(color);
+        btn.classList.remove('j-color-active');
+        btn.setAttribute('aria-pressed', 'false');
+      } else {
+        jordansFacetFilter.colors.add(color);
+        btn.classList.add('j-color-active');
+        btn.setAttribute('aria-pressed', 'true');
+      }
+      renderJordansGrid();
+    }
+
+    function clearJordansFacetFilters() {
+      document.querySelectorAll('.j-gender-filter').forEach(cb => cb.checked = false);
+      document.querySelectorAll('[onclick^="toggleJordansColorFilter"]').forEach(btn => {
+        btn.classList.remove('j-color-active');
+        btn.setAttribute('aria-pressed', 'false');
+      });
+      jordansFacetFilter.genders.clear();
+      jordansFacetFilter.colors.clear();
+      renderJordansGrid();
+    }
+
+    function renderJordansGrid() {
+      let list = jordansFilter.current === 'all' ? JORDANS : JORDANS.filter(p => p.filter === jordansFilter.current);
+
+      if (jordansFacetFilter.genders.size) {
+        list = list.filter(p => jordansFacetFilter.genders.has(p.gender));
+      }
+
+      if (jordansFacetFilter.colors.size) {
+        list = list.filter(p => jordansFacetFilter.colors.has(p.color));
+      }
+
+      if (!list.length) {
+        document.getElementById('jordans-productGrid').innerHTML = `
+    <div class="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center">
+      <p class="text-base font-semibold text-slate-700">No Jordans match this filter combination.</p>
+      <p class="mt-1 text-sm text-slate-500">Try changing category, gender, or color.</p>
+    </div>`;
+        return;
+      }
+
+      document.getElementById('jordans-productGrid').innerHTML = list.map((p, idx) => `
+    <div class="group cursor-pointer jordans-lazy-in" style="animation:jordansLazySlide .75s cubic-bezier(.2,.7,.2,1) both;animation-delay:${Math.min(idx, 12) * 70}ms;">
+      <div class="relative aspect-square overflow-hidden rounded-2xl bg-slate-100 mb-4 transition-all duration-300 group-hover:shadow-xl" style="box-shadow-color:rgba(236,91,19,.1)">
+        ${p.badge ? `<div style="position:absolute;top:16px;left:16px;z-index:10;"><span style="font-size:10px;font-weight:900;text-transform:uppercase;padding:4px 8px;border-radius:4px;${p.badgeStyle}">${p.badge}</span></div>` : ''}
+        <img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" src="${p.img}" alt="${p.name}" loading="lazy"/>
+        <button onclick='addToCart(${JSON.stringify({ id: p.id, name: p.name, price: p.price, img: p.img })})'
+          class="absolute bottom-4 right-4 w-10 h-10 bg-white/90 backdrop-blur rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 hover:bg-[#ec5b13] hover:text-white">
+          <span class="material-symbols-outlined">add_shopping_cart</span>
+        </button>
+      </div>
+      <h3 class="font-bold text-lg group-hover:text-[#ec5b13] transition-colors">${p.name}</h3>
+      <p class="text-sm text-slate-500 mb-1">${p.cat}</p>
+      <p class="font-black text-[#ec5b13]">${fmt(p.price)}</p>
+    </div>`).join('');
+    }
+
+    // Air Force grid — exact original card style
+    const airforceFilter = { current: 'all' };
+    const airforceTopFilter = { low: false, mid: false, high: false };
+
+    function setAirforceTopFilter() {
+      document.querySelectorAll('.af-top-filter').forEach(cb => {
+        airforceTopFilter[cb.dataset.top] = cb.checked;
+      });
+      renderAirforceGrid();
+    }
+
+    function renderAirforceGrid() {
+      const styleList = airforceFilter.current === 'all' ? AIRFORCE : AIRFORCE.filter(p => p.filter === airforceFilter.current);
+      const selectedTops = Object.keys(airforceTopFilter).filter(k => airforceTopFilter[k]);
+      const list = selectedTops.length ? styleList.filter(p => selectedTops.includes(p.top)) : styleList;
+
+      if (!list.length) {
+        document.getElementById('airforce-productGrid').innerHTML = `
+    <div class="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center">
+      <p class="text-base font-semibold text-slate-700">No Air Force styles match these filters.</p>
+      <p class="mt-1 text-sm text-slate-500">Try another top height or color filter.</p>
+    </div>`;
+        return;
+      }
+
+      document.getElementById('airforce-productGrid').innerHTML = list.map((p, idx) => `
+    <div class="group relative flex flex-col rounded-xl bg-white p-4 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl cursor-pointer" style="animation:jordansLazySlide .75s cubic-bezier(.2,.7,.2,1) both;animation-delay:${Math.min(idx, 12) * 70}ms;">
+      <div class="aspect-square w-full overflow-hidden rounded-lg bg-slate-100">
+        <img class="h-full w-full object-cover mix-blend-multiply transition-transform duration-500 group-hover:scale-110" src="${p.img}" alt="${p.name}" loading="lazy"/>
+      </div>
+      <div class="mt-4 flex flex-col gap-1">
+        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:${p.labelColor};">${p.label}</p>
+        <h3 class="text-lg font-bold">${p.name}</h3>
+        <p class="text-sm text-slate-500">${p.cat}</p>
+        <p class="mt-2 text-lg font-black">${fmt(p.price)}</p>
+      </div>
+      <button onclick='addToCart(${JSON.stringify({ id: p.id, name: p.name, price: p.price, img: p.img })})'
+        class="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-[#ec5b13] text-white opacity-0 transition-opacity group-hover:opacity-100">
+        <span class="material-symbols-outlined">add_shopping_cart</span>
+      </button>
+    </div>`).join('');
+    }
+
+    // Air Max grid — exact original card style
+    const airmaxFilter = { current: 'all' };
+    function renderAirmaxGrid() {
+      const list = airmaxFilter.current === 'all' ? AIRMAX : AIRMAX.filter(p => p.filter === airmaxFilter.current);
+
+      if (!list.length) {
+        document.getElementById('airmax-productGrid').innerHTML = `
+    <div class="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center">
+      <p class="text-base font-semibold text-slate-700">No Air Max styles match this filter.</p>
+      <p class="mt-1 text-sm text-slate-500">Try switching to another model category.</p>
+    </div>`;
+        return;
+      }
+
+      document.getElementById('airmax-productGrid').innerHTML = list.map((p, idx) => `
+    <div class="product-card group bg-white rounded-xl overflow-hidden hover:shadow-2xl transition-all cursor-pointer" style="animation:jordansLazySlide .75s cubic-bezier(.2,.7,.2,1) both;animation-delay:${Math.min(idx, 12) * 70}ms;">
+      <div class="aspect-square bg-slate-100 relative overflow-hidden">
+        <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" src="${p.img}" alt="${p.name}" loading="lazy"/>
+        ${p.badge ? `<span style="position:absolute;top:16px;left:16px;font-size:10px;font-weight:900;text-transform:uppercase;padding:4px 8px;border-radius:4px;${p.badgeStyle}">${p.badge}</span>` : ''}
+        <button onclick='addToCart(${JSON.stringify({ id: p.id, name: p.name, price: p.price, img: p.img })})'
+          class="absolute bottom-4 right-4 w-10 h-10 bg-[#ec5b13] text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg">
+          <span class="material-symbols-outlined text-sm">add_shopping_cart</span>
+        </button>
+      </div>
+      <div class="p-6">
+        <h3 class="font-bold text-lg">${p.name}</h3>
+        <p class="text-slate-500 text-sm">${p.cat}</p>
+        <p class="mt-4 font-black text-[#ec5b13] text-xl">${fmt(p.price)}</p>
+      </div>
+    </div>`).join('');
+    }
+
+    // ═══════════════════════════════════════
+    //  FILTER HANDLERS
+    // ═══════════════════════════════════════
+    function setPageFilter(page, f) {
+      const selectors = { jordans: '.j-filter', airforce: '.af-filter', airmax: '.am-filter' };
+      document.querySelectorAll(selectors[page]).forEach(b => b.classList.toggle('fp-active', b.dataset.filter === f));
+      if (page === 'jordans') { jordansFilter.current = f; renderJordansGrid(); }
+      if (page === 'airforce') { airforceFilter.current = f; renderAirforceGrid(); }
+      if (page === 'airmax') { airmaxFilter.current = f; renderAirmaxGrid(); }
+    }
+
+    // ═══════════════════════════════════════
+    //  NEWSLETTER
+    // ═══════════════════════════════════════
+    function handleNL(e, ctx) {
+      e.preventDefault();
+      showToast('🎉 Welcome to the Aura Club!');
+      e.target.reset();
+    }
+
+    // ═══════════════════════════════════════
+    //  INIT
+    // ═══════════════════════════════════════
+    renderHomeGrid();
+    renderJordansGrid();
+    renderAirforceGrid();
+    renderAirmaxGrid();
+    updateCartUI();
+    // Start on home
+    showPage('home');
+  </script>
+</body>
+
+</html>
